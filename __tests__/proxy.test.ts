@@ -61,6 +61,20 @@ describe("proxy", () => {
     );
   });
 
+  it("preserves the expired-session redirect when GoTrue reports a cookie-backed session as missing", async () => {
+    setupClaims({ data: null, error: null });
+    const request = new NextRequest("https://example.test/dashboard", {
+      headers: { cookie: "sb-project-auth-token=expired-session" },
+    });
+
+    const response = await proxy(request);
+
+    expect(response.headers.get("location")).toBe(
+      "https://example.test/login?reason=session_expired&next=%2Fdashboard",
+    );
+    expect(response.headers.get("set-cookie")).toContain("sb-project-auth-token=");
+  });
+
   it("allows verification failures through to the DAL", async () => {
     setupClaims({ data: null, error: new Error("offline") });
     const response = await proxy(new NextRequest("https://example.test/dashboard"));

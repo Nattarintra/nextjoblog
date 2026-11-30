@@ -95,19 +95,41 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       .map(({ name }) => name)
       : [];
 
-  expiredAuthCookieNames.forEach((name) => response.cookies.delete(name));
+  // GoTrue can report an expired timeboxed session as "missing" after it has
+  // already invalidated the refresh token. The request still carries the
+  // session cookie at that point, so preserve the expired-session UX while
+  // clearing the cookie on this response. Requests without an auth cookie
+  // remain ordinary logged-out redirects.
+  const hasAuthSessionCookie = request.cookies
+    .getAll()
+    .some(({ name, value }) => isChunkLike(name, authCookieStorageKey) && value.length > 0);
+  const effectiveAuthState =
+    authState.kind === "unauthenticated" &&
+    authState.reason === "missing" &&
+    hasAuthSessionCookie
+      ? { ...authState, reason: "expired" as const }
+      : authState;
+  const effectiveExpiredAuthCookieNames =
+    effectiveAuthState.kind === "unauthenticated" && effectiveAuthState.reason === "expired"
+      ? request.cookies
+        .getAll()
+        .filter(({ name }) => isChunkLike(name, authCookieStorageKey))
+        .map(({ name }) => name)
+      : expiredAuthCookieNames;
+
+  effectiveExpiredAuthCookieNames.forEach((name) => response.cookies.delete(name));
 
   const decision = decideRouteAccess({
     pathname,
     search,
-    authState: authState.kind,
+    authState: effectiveAuthState.kind,
   });
 
   if (decision.action === "redirect") {
     // A confirmed-expired session gets the informational login state; a missing
     // or invalid one keeps the plain login redirect.
     const location =
-      authState.kind === "unauthenticated" && authState.reason === "expired"
+      effectiveAuthState.kind === "unauthenticated" && effectiveAuthState.reason === "expired"
         ? buildSessionExpiredLoginUrl(`${pathname}${search}`)
         : decision.location;
     const redirect = createAuthRedirect(location, request.url, response);
@@ -116,7 +138,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     // that the session was expired. Re-apply deletion to the final redirect
     // response so those writes cannot turn an expired cookie into an empty,
     // session-scoped cookie.
-    expiredAuthCookieNames.forEach((name) => redirect.cookies.delete(name));
+    effectiveExpiredAuthCookieNames.forEach((name) => redirect.cookies.delete(name));
     return redirect;
   }
 
