@@ -278,14 +278,14 @@ No migration is planned because the canonical schema and existing migration alre
 
 #### Automated
 
-- [ ] 1.1 Recruiter domain tests cover normalization, nullable conversion, validation, and limits
-- [ ] 1.2 Repository tests cover detail projection, allow-listed updates, outcomes, and provider errors
-- [ ] 1.3 Existing application insert/list tests pass with unchanged contracts
-- [ ] 1.4 Application-domain coverage remains at or above 90% across all four metrics
+- [x] 1.1 Recruiter domain tests cover normalization, nullable conversion, validation, and limits
+- [x] 1.2 Repository tests cover detail projection, allow-listed updates, outcomes, and provider errors
+- [x] 1.3 Existing application insert/list tests pass with unchanged contracts
+- [x] 1.4 Application-domain coverage remains at or above 90% across all four metrics
 
 #### Manual
 
-- [ ] 1.5 Review domain and repository boundaries for explicit names, allow-listed columns, and no generic update abstraction
+- [x] 1.5 Review domain and repository boundaries for explicit names, allow-listed columns, and no generic update abstraction
 
 ### Phase 2: Authenticated Mutation Flow
 

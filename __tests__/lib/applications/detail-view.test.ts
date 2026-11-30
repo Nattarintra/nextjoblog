@@ -18,6 +18,8 @@ const detail: ApplicationDetail = {
   contract_type: "contract",
   discipline: "frontend",
   tech_stack: ["React", "TypeScript"],
+  recruiter_name: null,
+  recruiter_contact: null,
 };
 
 describe("buildJobDetailRows", () => {

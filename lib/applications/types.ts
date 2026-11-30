@@ -44,6 +44,22 @@ export type JobDetailsValues = {
 
 export type ApplicationFormValues = RequiredFormValues & JobDetailsValues;
 
+export const RECRUITER_FIELD_NAMES = ["recruiter_name", "recruiter_contact"] as const;
+export type RecruiterFieldName = (typeof RECRUITER_FIELD_NAMES)[number];
+export type RecruiterContactInput = Record<RecruiterFieldName, string>;
+export type RecruiterContactFieldErrors = Partial<Record<RecruiterFieldName, string>>;
+
+/** Domain value for the single optional recruiter contact on an application. */
+export type RecruiterContact = {
+  recruiterName: string | null;
+  recruiterContact: string | null;
+};
+
+type StoredRecruiterContact = {
+  recruiter_name: string | null;
+  recruiter_contact: string | null;
+};
+
 export type NullableJobDetails = {
   closing_date: string | null;
   salary_info: string | null;
@@ -55,16 +71,18 @@ export type NullableJobDetails = {
 
 export type FieldErrors = Partial<Record<FieldName, string>>;
 
-export type NewApplicationRecord = RequiredFormValues & NullableJobDetails & {
+type ApplicationRecordBase = RequiredFormValues & NullableJobDetails & {
   id: string;
   user_id: string;
   status: ApplicationStatus;
 };
 
+export type NewApplicationRecord = ApplicationRecordBase;
+
 /** What the list screen needs per row; never the full record. */
 export type ApplicationSummary = Pick<NewApplicationRecord, "id" | "status"> & RequiredFormValues;
 
-export type ApplicationDetail = NewApplicationRecord;
+export type ApplicationDetail = ApplicationRecordBase & StoredRecruiterContact;
 
 /** Outcome of a single insert attempt. `id_conflict` = id taken by different content or by another user. */
 export type InsertOutcome = "inserted" | "already_exists" | "id_conflict";

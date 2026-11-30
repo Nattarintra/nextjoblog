@@ -35,6 +35,20 @@ export const APPLICATION_MESSAGES = {
   save: "Save",
 } as const;
 
+export const RECRUITER_MESSAGES = {
+  nameLabel: "Recruiter name",
+  contactLabel: "Contact details",
+  nameRequired: "Name is required",
+  noContactDetails: "No contact details saved",
+  noRecruiter: "No recruiter saved",
+  addRecruiter: "Add recruiter",
+  editRecruiter: "Edit recruiter",
+  saveFailed: "Couldn't save recruiter details. Everything you entered is still here.",
+  changesSaved: "Changes saved",
+  changesSavedDetail: "Recruiter details saved.",
+  dismissChangesSaved: "Dismiss changes-saved message",
+} as const;
+
 /** Copy for the Add and List screens (design section 02). */
 export const APPLICATION_PAGE_MESSAGES = {
   listTitle: "Applications",

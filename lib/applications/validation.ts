@@ -1,7 +1,7 @@
 import { isValidIsoDate } from "@/lib/applications/dates";
 import { isChoiceValue } from "@/lib/applications/job-details";
-import { MAX_TAG_COUNT, MAX_TAG_LENGTH, MAX_TEXT_LENGTH, MAX_URL_LENGTH } from "@/lib/applications/limits";
-import { APPLICATION_MESSAGES, FIELD_LABELS } from "@/lib/applications/messages";
+import { MAX_RECRUITER_CONTACT_LENGTH, MAX_RECRUITER_NAME_LENGTH, MAX_TAG_COUNT, MAX_TAG_LENGTH, MAX_TEXT_LENGTH, MAX_URL_LENGTH } from "@/lib/applications/limits";
+import { APPLICATION_MESSAGES, FIELD_LABELS, RECRUITER_MESSAGES } from "@/lib/applications/messages";
 import { hasControlCharacters, normalizeText } from "@/lib/applications/text";
 import { normalizeTag, normalizeTags } from "@/lib/applications/tech-tags";
 import {
@@ -11,6 +11,9 @@ import {
   type FieldErrors,
   type OptionalFieldName,
   type RequiredFieldName,
+  type RecruiterContact,
+  type RecruiterContactFieldErrors,
+  type RecruiterContactInput,
 } from "@/lib/applications/types";
 import { isSafeHttpUrl } from "@/lib/applications/url";
 
@@ -114,4 +117,41 @@ export function normalizeApplicationValues(values: ApplicationFormValues): Appli
       field === "tech_stack" ? normalizeTags(values.tech_stack) : normalizeText(values[field]),
     ] as const),
   ) as unknown as ApplicationFormValues;
+}
+
+export type RecruiterValidationResult = {
+  contact: RecruiterContact;
+  errors: RecruiterContactFieldErrors;
+};
+
+/** Normalizes recruiter form values and returns null for either blank field. */
+export function normalizeRecruiterContact(values: RecruiterContactInput): RecruiterContact {
+  const name = normalizeText(values.recruiter_name);
+  const contact = normalizeText(values.recruiter_contact);
+  return {
+    recruiterName: name || null,
+    recruiterContact: contact || null,
+  };
+}
+
+/** Pure validation for the one-contact Story 1.5 contract. */
+export function validateRecruiterContact(values: RecruiterContactInput): RecruiterValidationResult {
+  const contact = normalizeRecruiterContact(values);
+  const errors: RecruiterContactFieldErrors = {};
+  const name = contact.recruiterName;
+  const recruiterContact = contact.recruiterContact;
+
+  if (recruiterContact && !name) errors.recruiter_name = RECRUITER_MESSAGES.nameRequired;
+  if (name && hasControlCharacters(name)) {
+    errors.recruiter_name = APPLICATION_MESSAGES.invalidCharacters(RECRUITER_MESSAGES.nameLabel);
+  } else if (name && name.length > MAX_RECRUITER_NAME_LENGTH) {
+    errors.recruiter_name = APPLICATION_MESSAGES.tooLong(RECRUITER_MESSAGES.nameLabel, MAX_RECRUITER_NAME_LENGTH);
+  }
+  if (recruiterContact && hasControlCharacters(recruiterContact)) {
+    errors.recruiter_contact = APPLICATION_MESSAGES.invalidCharacters(RECRUITER_MESSAGES.contactLabel);
+  } else if (recruiterContact && recruiterContact.length > MAX_RECRUITER_CONTACT_LENGTH) {
+    errors.recruiter_contact = APPLICATION_MESSAGES.tooLong(RECRUITER_MESSAGES.contactLabel, MAX_RECRUITER_CONTACT_LENGTH);
+  }
+
+  return { contact, errors };
 }

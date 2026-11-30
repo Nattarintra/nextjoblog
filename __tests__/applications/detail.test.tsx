@@ -27,6 +27,7 @@ const detail: ApplicationDetail = {
   id, user_id: "user-1", title: "Frontend Engineer", company: "Acme", applied_date: "2026-11-17",
   location: "Remote", posting_url: "https://acme.test/job", status: "applied", closing_date: null,
   salary_info: "48,000 SEK/month", work_format: "remote", contract_type: null, discipline: "frontend", tech_stack: ["React"],
+  recruiter_name: null, recruiter_contact: null,
 };
 
 beforeEach(() => {
