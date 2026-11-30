@@ -201,6 +201,60 @@ test("stores an injection-style title literally", async ({ browser }) => {
   await context.close();
 });
 
+test("saves, replaces, clears, and reloads recruiter contact details", async ({ browser }) => {
+  const { context, page } = await signUpNewUser(browser, "apps-recruiter", DESKTOP_VIEWPORT);
+  const input = buildApplicationInput("recruiter");
+
+  try {
+    await openNewApplicationForm(page);
+    await fillApplicationForm(page, input);
+    await saveApplication(page);
+    await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/);
+
+    await expect(page.getByText("No recruiter saved")).toBeVisible();
+    await page.getByRole("button", { name: "Add recruiter" }).click();
+    await page.getByRole("textbox", { name: "Recruiter name" }).fill("Anna Svensson");
+    await page.getByRole("textbox", { name: "Contact details" }).fill("anna@example.com");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Anna Svensson")).toBeVisible();
+    await expect(page.getByText("anna@example.com")).toBeVisible();
+    await expect(page.getByRole("status")).toContainText("Changes saved");
+    await expectNoAxeViolations(page);
+
+    await page.getByRole("button", { name: "Edit recruiter" }).click();
+    await page.getByRole("textbox", { name: "Contact details" }).fill("+46 70 123 45 67");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("+46 70 123 45 67")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("+46 70 123 45 67")).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit recruiter" }).click();
+    await page.getByRole("textbox", { name: "Contact details" }).fill("");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("No contact details saved")).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit recruiter" }).click();
+    await page.getByRole("textbox", { name: "Recruiter name" }).fill("");
+    await page.getByRole("textbox", { name: "Contact details" }).fill("phone only");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Recruiter name" })).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByText("Name is required").first()).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    await page.getByRole("textbox", { name: "Recruiter name" }).fill("Anna Svensson");
+    await page.getByRole("textbox", { name: "Contact details" }).fill("");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Anna Svensson")).toBeVisible();
+    await page.getByRole("button", { name: "Edit recruiter" }).click();
+    await page.getByRole("textbox", { name: "Recruiter name" }).fill("");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("No recruiter saved")).toBeVisible();
+    await expectNoAxeViolations(page);
+  } finally {
+    await context.close();
+  }
+});
+
 test("keeps the input and succeeds on Retry after a failed save", async ({ browser }) => {
   const { context, page } = await signUpNewUser(browser, "apps-retry", DESKTOP_VIEWPORT);
   const input = buildApplicationInput("retry");

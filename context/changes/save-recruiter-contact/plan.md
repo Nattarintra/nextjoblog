@@ -303,29 +303,29 @@ No migration is planned because the canonical schema and existing migration alre
 
 #### Automated
 
-- [x] 3.1 Component tests cover display states, dialog behavior, focus, ARIA, pending/retry, clear, toast, and returned contact
-- [x] 3.2 Detail page tests cover responsive-shell composition and existing error/not-found behavior
-- [x] 3.3 Shared dialog and form-control UI tests continue to pass
+- [x] 3.1 Component tests cover display states, dialog behavior, focus, ARIA, pending/retry, clear, toast, and returned contact — dd1bb33
+- [x] 3.2 Detail page tests cover responsive-shell composition and existing error/not-found behavior — dd1bb33
+- [x] 3.3 Shared dialog and form-control UI tests continue to pass — dd1bb33
 
 #### Manual
 
-- [x] 3.4 Confirm mobile stacking and no horizontal overflow
-- [x] 3.5 Confirm desktop side-column placement and design-token styling
-- [x] 3.6 Confirm keyboard order, focus visibility, first-invalid focus, and focus restoration
-- [x] 3.7 Confirm failure retention and success card/toast updates
+- [x] 3.4 Confirm mobile stacking and no horizontal overflow — dd1bb33
+- [x] 3.5 Confirm desktop side-column placement and design-token styling — dd1bb33
+- [x] 3.6 Confirm keyboard order, focus visibility, first-invalid focus, and focus restoration — dd1bb33
+- [x] 3.7 Confirm failure retention and success card/toast updates — dd1bb33
 
 ### Phase 4: Verification and CI Coverage
 
 #### Automated
 
-- [ ] 4.1 Coverage command passes at 80% global and 90% application-domain thresholds
-- [ ] 4.2 Typecheck passes
-- [ ] 4.3 Lint passes
-- [ ] 4.4 Production build passes
-- [ ] 4.5 SQL/RLS ownership and cross-user isolation tests pass
+- [x] 4.1 Coverage command passes at 80% global and 90% application-domain thresholds
+- [x] 4.2 Typecheck passes
+- [x] 4.3 Lint passes
+- [x] 4.4 Production build passes
+- [x] 4.5 SQL/RLS ownership and cross-user isolation tests pass
 - [ ] 4.6 CI E2E/axe recruiter acceptance matrix passes
 
 #### Manual
 
-- [ ] 4.7 Smoke-test save, replace, name-only, clear, validation failure, retry, reload, and not-found behavior
-- [ ] 4.8 Review final diff for SOLID, readability, accessibility, responsive behavior, and scope discipline
+- [x] 4.7 Smoke-test save, replace, name-only, clear, validation failure, retry, reload, and not-found behavior
+- [x] 4.8 Review final diff for SOLID, readability, accessibility, responsive behavior, and scope discipline
