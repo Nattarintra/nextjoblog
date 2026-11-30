@@ -291,28 +291,28 @@ No migration is planned because the canonical schema and existing migration alre
 
 #### Automated
 
-- [x] 2.1 Server Action tests cover owner success, replacement, name-only, clear, validation short-circuit, ignored posted user ID, failures, and inaccessible applications
-- [x] 2.2 Type checking passes with the new action state and updated fixtures
-- [x] 2.3 Linting passes without feature-specific suppressions
+- [x] 2.1 Server Action tests cover owner success, replacement, name-only, clear, validation short-circuit, ignored posted user ID, failures, and inaccessible applications — 0e9d5b6
+- [x] 2.2 Type checking passes with the new action state and updated fixtures — 0e9d5b6
+- [x] 2.3 Linting passes without feature-specific suppressions — 0e9d5b6
 
 #### Manual
 
-- [x] 2.4 Review authentication order, verified ownership source, RLS reliance, and authoritative success state
+- [x] 2.4 Review authentication order, verified ownership source, RLS reliance, and authoritative success state — 0e9d5b6
 
 ### Phase 3: Responsive Recruiter Detail UI
 
 #### Automated
 
-- [ ] 3.1 Component tests cover display states, dialog behavior, focus, ARIA, pending/retry, clear, toast, and returned contact
-- [ ] 3.2 Detail page tests cover responsive-shell composition and existing error/not-found behavior
-- [ ] 3.3 Shared dialog and form-control UI tests continue to pass
+- [x] 3.1 Component tests cover display states, dialog behavior, focus, ARIA, pending/retry, clear, toast, and returned contact
+- [x] 3.2 Detail page tests cover responsive-shell composition and existing error/not-found behavior
+- [x] 3.3 Shared dialog and form-control UI tests continue to pass
 
 #### Manual
 
-- [ ] 3.4 Confirm mobile stacking and no horizontal overflow
-- [ ] 3.5 Confirm desktop side-column placement and design-token styling
-- [ ] 3.6 Confirm keyboard order, focus visibility, first-invalid focus, and focus restoration
-- [ ] 3.7 Confirm failure retention and success card/toast updates
+- [x] 3.4 Confirm mobile stacking and no horizontal overflow
+- [x] 3.5 Confirm desktop side-column placement and design-token styling
+- [x] 3.6 Confirm keyboard order, focus visibility, first-invalid focus, and focus restoration
+- [x] 3.7 Confirm failure retention and success card/toast updates
 
 ### Phase 4: Verification and CI Coverage
 

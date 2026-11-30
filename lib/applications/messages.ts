@@ -36,6 +36,11 @@ export const APPLICATION_MESSAGES = {
 } as const;
 
 export const RECRUITER_MESSAGES = {
+  sectionLabel: "Recruiter",
+  editorDescription: "Save one recruiter or hiring-manager contact for this application.",
+  errorSummaryHeading: "Check the highlighted fields",
+  closeEditor: "Close recruiter editor",
+  contactHelp: "Email address or phone number",
   nameLabel: "Recruiter name",
   contactLabel: "Contact details",
   nameRequired: "Name is required",
@@ -44,6 +49,8 @@ export const RECRUITER_MESSAGES = {
   addRecruiter: "Add recruiter",
   editRecruiter: "Edit recruiter",
   saveFailed: "Couldn't save recruiter details. Everything you entered is still here.",
+  retry: "Retry",
+  save: "Save",
   changesSaved: "Changes saved",
   changesSavedDetail: "Recruiter details saved.",
   dismissChangesSaved: "Dismiss changes-saved message",

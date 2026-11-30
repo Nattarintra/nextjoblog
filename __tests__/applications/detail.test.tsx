@@ -68,6 +68,19 @@ describe("ApplicationDetailPage", () => {
     expect(screen.getByText("Not provided")).toBeTruthy();
   });
 
+  it("renders the recruiter in the responsive side-column slice", async () => {
+    mocks.get.mockResolvedValue({
+      ...detail,
+      recruiter_name: "Anna Svensson",
+      recruiter_contact: "anna@example.com",
+    });
+    const { container } = render(await ApplicationDetailPage({ params: Promise.resolve({ id }) }));
+    expect(screen.getByRole("heading", { name: "Recruiter" })).toBeTruthy();
+    expect(screen.getByText("AS")).toBeTruthy();
+    expect(screen.getByText("anna@example.com")).toBeTruthy();
+    expect(container.querySelector('[class*="lg:grid-cols"]')).toBeTruthy();
+  });
+
   it("renders not found for malformed and missing ids", async () => {
     await expect(ApplicationDetailPage({ params: Promise.resolve({ id: "bad" }) })).rejects.toThrow("NEXT_NOT_FOUND");
     mocks.get.mockResolvedValue(null);

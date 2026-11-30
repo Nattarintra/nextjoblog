@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { APPLICATION_EVENTS } from "@/lib/applications/log";
-import { createSaveRecruiterContactAction } from "@/app/actions/applications";
+import { createSaveRecruiterContactAction } from "@/lib/applications/save-recruiter-contact-action";
 
 const APPLICATION_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID = "owner-1";
