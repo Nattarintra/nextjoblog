@@ -20,6 +20,34 @@ function requestSearchWithoutRsc(search: string): string {
   return result === "" ? "" : `?${result}`;
 }
 
+function hasValidAuthSessionCookie(
+  cookies: readonly { name: string; value: string }[],
+  storageKey: string,
+): boolean {
+  const directCookie = cookies.find(({ name }) => name === storageKey);
+  const chunkCookies = cookies
+    .filter(({ name }) => isChunkLike(name, storageKey))
+    .sort((left, right) => left.name.localeCompare(right.name, undefined, { numeric: true }));
+  const rawValue = directCookie?.value ?? chunkCookies.map(({ value }) => value).join("");
+
+  if (!rawValue.startsWith("base64-")) return false;
+
+  try {
+    const base64 = rawValue
+      .slice("base64-".length)
+      .replaceAll("-", "+")
+      .replaceAll("_", "/");
+    const encoded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const session = JSON.parse(atob(encoded)) as {
+      access_token?: unknown;
+      refresh_token?: unknown;
+    };
+    return typeof session.access_token === "string" && typeof session.refresh_token === "string";
+  } catch {
+    return false;
+  }
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const pathname = request.nextUrl.pathname;
   const search = requestSearchWithoutRsc(request.nextUrl.search);
@@ -97,16 +125,17 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   // GoTrue can report an expired timeboxed session as "missing" after it has
   // already invalidated the refresh token. The request still carries the
-  // session cookie at that point, so preserve the expired-session UX while
-  // clearing the cookie on this response. Requests without an auth cookie
-  // remain ordinary logged-out redirects.
-  const hasAuthSessionCookie = request.cookies
-    .getAll()
-    .some(({ name, value }) => isChunkLike(name, authCookieStorageKey) && value.length > 0);
+  // valid session cookie at that point, so preserve the expired-session UX
+  // while clearing the cookie on this response. Malformed cookies remain
+  // ordinary logged-out redirects.
+  const hasValidSessionCookie = hasValidAuthSessionCookie(
+    request.cookies.getAll(),
+    authCookieStorageKey,
+  );
   const effectiveAuthState =
     authState.kind === "unauthenticated" &&
     authState.reason === "missing" &&
-    hasAuthSessionCookie
+    hasValidSessionCookie
       ? { ...authState, reason: "expired" as const }
       : authState;
   const effectiveExpiredAuthCookieNames =
