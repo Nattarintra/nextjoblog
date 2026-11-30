@@ -55,6 +55,12 @@ export type RecruiterContact = {
   recruiterContact: string | null;
 };
 
+export type RecruiterContactFormState =
+  | undefined
+  | { status: "invalid"; errors: RecruiterContactFieldErrors; values: RecruiterContactInput }
+  | { status: "error"; values: RecruiterContactInput }
+  | { status: "success"; contact: RecruiterContact };
+
 type StoredRecruiterContact = {
   recruiter_name: string | null;
   recruiter_contact: string | null;

@@ -278,26 +278,26 @@ No migration is planned because the canonical schema and existing migration alre
 
 #### Automated
 
-- [x] 1.1 Recruiter domain tests cover normalization, nullable conversion, validation, and limits
-- [x] 1.2 Repository tests cover detail projection, allow-listed updates, outcomes, and provider errors
-- [x] 1.3 Existing application insert/list tests pass with unchanged contracts
-- [x] 1.4 Application-domain coverage remains at or above 90% across all four metrics
+- [x] 1.1 Recruiter domain tests cover normalization, nullable conversion, validation, and limits — 1c1ae38
+- [x] 1.2 Repository tests cover detail projection, allow-listed updates, outcomes, and provider errors — 1c1ae38
+- [x] 1.3 Existing application insert/list tests pass with unchanged contracts — 1c1ae38
+- [x] 1.4 Application-domain coverage remains at or above 90% across all four metrics — 1c1ae38
 
 #### Manual
 
-- [x] 1.5 Review domain and repository boundaries for explicit names, allow-listed columns, and no generic update abstraction
+- [x] 1.5 Review domain and repository boundaries for explicit names, allow-listed columns, and no generic update abstraction — 1c1ae38
 
 ### Phase 2: Authenticated Mutation Flow
 
 #### Automated
 
-- [ ] 2.1 Server Action tests cover owner success, replacement, name-only, clear, validation short-circuit, ignored posted user ID, failures, and inaccessible applications
-- [ ] 2.2 Type checking passes with the new action state and updated fixtures
-- [ ] 2.3 Linting passes without feature-specific suppressions
+- [x] 2.1 Server Action tests cover owner success, replacement, name-only, clear, validation short-circuit, ignored posted user ID, failures, and inaccessible applications
+- [x] 2.2 Type checking passes with the new action state and updated fixtures
+- [x] 2.3 Linting passes without feature-specific suppressions
 
 #### Manual
 
-- [ ] 2.4 Review authentication order, verified ownership source, RLS reliance, and authoritative success state
+- [x] 2.4 Review authentication order, verified ownership source, RLS reliance, and authoritative success state
 
 ### Phase 3: Responsive Recruiter Detail UI
 
