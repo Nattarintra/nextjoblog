@@ -318,14 +318,14 @@ No migration is planned because the canonical schema and existing migration alre
 
 #### Automated
 
-- [x] 4.1 Coverage command passes at 80% global and 90% application-domain thresholds
-- [x] 4.2 Typecheck passes
-- [x] 4.3 Lint passes
-- [x] 4.4 Production build passes
-- [x] 4.5 SQL/RLS ownership and cross-user isolation tests pass
-- [ ] 4.6 CI E2E/axe recruiter acceptance matrix passes
+- [x] 4.1 Coverage command passes at 80% global and 90% application-domain thresholds — 2c57e5f
+- [x] 4.2 Typecheck passes — 2c57e5f
+- [x] 4.3 Lint passes — 2c57e5f
+- [x] 4.4 Production build passes — 2c57e5f
+- [x] 4.5 SQL/RLS ownership and cross-user isolation tests pass — 2c57e5f
+- [x] 4.6 CI E2E/axe recruiter acceptance matrix passes — CI run 46517764824
 
 #### Manual
 
-- [x] 4.7 Smoke-test save, replace, name-only, clear, validation failure, retry, reload, and not-found behavior
-- [x] 4.8 Review final diff for SOLID, readability, accessibility, responsive behavior, and scope discipline
+- [x] 4.7 Smoke-test save, replace, name-only, clear, validation failure, retry, reload, and not-found behavior — 2c57e5f
+- [x] 4.8 Review final diff for SOLID, readability, accessibility, responsive behavior, and scope discipline — 2c57e5f
