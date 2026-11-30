@@ -36,6 +36,15 @@ describe("RecruiterContactCard", () => {
     expect(screen.getByRole("button", { name: "Edit recruiter" })).toBeTruthy();
   });
 
+  it("keeps a legacy contact-only row visible with safe fallback text", () => {
+    render(<RecruiterContactCard applicationId="app-1" contact={{ recruiterName: null, recruiterContact: "anna@example.com" }} />);
+    expect(screen.getByText("?")).toBeTruthy();
+    expect(screen.getByText("No recruiter name saved")).toBeTruthy();
+    expect(screen.getByText("anna@example.com")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit recruiter" })).toBeTruthy();
+    expect(screen.queryByText("No recruiter saved")).toBeNull();
+  });
+
   it("submits a replacement, closes the dialog, updates the card, and shows the toast", async () => {
     const user = userEvent.setup();
     const timeoutSpy = vi.spyOn(window, "setTimeout");

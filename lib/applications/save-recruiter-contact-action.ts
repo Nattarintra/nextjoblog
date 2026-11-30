@@ -3,6 +3,7 @@ import { createApplicationContactWriter } from "@/lib/applications/repository";
 import { saveRecruiterContact } from "@/lib/applications/save-recruiter-contact";
 import { requireSession } from "@/lib/auth/require-session";
 import type { RecruiterContactFormState, RecruiterContactInput } from "@/lib/applications/types";
+import { isUuid } from "@/lib/applications/uuid";
 import { validateRecruiterContact } from "@/lib/applications/validation";
 
 function readRecruiterContactFormData(formData: FormData): RecruiterContactInput {
@@ -40,7 +41,7 @@ export function createSaveRecruiterContactAction(dependencies: SaveRecruiterCont
       dependencies.log(APPLICATION_EVENTS.recruiterMissingUserId);
       return { status: "error", values };
     }
-    if (typeof applicationId !== "string" || applicationId === "") {
+    if (typeof applicationId !== "string" || !isUuid(applicationId)) {
       dependencies.log(APPLICATION_EVENTS.recruiterNotFound);
       return { status: "error", values };
     }

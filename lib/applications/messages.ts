@@ -45,6 +45,7 @@ export const RECRUITER_MESSAGES = {
   contactLabel: "Contact details",
   nameRequired: "Name is required",
   noContactDetails: "No contact details saved",
+  noRecruiterName: "No recruiter name saved",
   noRecruiter: "No recruiter saved",
   addRecruiter: "Add recruiter",
   editRecruiter: "Edit recruiter",

@@ -41,17 +41,19 @@ export function RecruiterContactCard({ applicationId, contact: initialContact, s
     recruiter_contact: contact.recruiterContact ?? "",
   };
   const hasName = Boolean(contact.recruiterName);
+  const hasContact = Boolean(contact.recruiterContact);
+  const hasRecruiter = hasName || hasContact;
 
   return (
     <>
       <section>
         <SectionLabel>{RECRUITER_MESSAGES.sectionLabel ?? "Recruiter"}</SectionLabel>
         <Card className="p-4">
-          {hasName ? (
+          {hasRecruiter ? (
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-on-dark" aria-hidden="true">{recruiterInitials(contact.recruiterName!)}</div>
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-on-dark" aria-hidden="true">{recruiterInitials(contact.recruiterName ?? "")}</div>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold text-ink">{contact.recruiterName}</div>
+                <div className="truncate font-semibold text-ink">{contact.recruiterName ?? RECRUITER_MESSAGES.noRecruiterName}</div>
                 <div className="truncate text-sm text-text-2">{contact.recruiterContact ?? RECRUITER_MESSAGES.noContactDetails}</div>
               </div>
               <Button ref={triggerRef} variant="ghost" size="sm" aria-label={RECRUITER_MESSAGES.editRecruiter} onClick={() => setOpen(true)}>

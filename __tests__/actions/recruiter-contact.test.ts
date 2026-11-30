@@ -85,6 +85,15 @@ describe("save recruiter contact action", () => {
     expect(updateRecruiterContact).not.toHaveBeenCalled();
   });
 
+  it("rejects malformed application ids before creating a writer or writing", async () => {
+    const state = await action(undefined, formData({ application_id: "not-an-id" }));
+
+    expect(state).toMatchObject({ status: "error", values: { recruiter_name: "Anna Svensson" } });
+    expect(log).toHaveBeenCalledWith(APPLICATION_EVENTS.recruiterNotFound);
+    expect(createWriter).not.toHaveBeenCalled();
+    expect(updateRecruiterContact).not.toHaveBeenCalled();
+  });
+
   it("retains submitted values when persistence fails without exposing the error", async () => {
     updateRecruiterContact.mockRejectedValue({ code: "PGRST000", message: "secret provider detail" });
 
