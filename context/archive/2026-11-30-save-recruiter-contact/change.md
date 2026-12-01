@@ -1,10 +1,10 @@
 ---
 change_id: save-recruiter-contact
 title: Save recruiter contact details on an application
-status: impl_reviewed
+status: archived
 created: 2026-11-30
-updated: 2026-11-30
-archived_at: null
+updated: 2026-12-01
+archived_at: 2026-12-01T20:36:17Z
 ---
 
 ## Notes
