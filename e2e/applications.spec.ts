@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { APPLICATION_MESSAGES, APPLICATION_PAGE_MESSAGES } from "@/lib/applications/messages";
+import { APPLICATION_MESSAGES, APPLICATION_PAGE_MESSAGES, RECRUITER_MESSAGES } from "@/lib/applications/messages";
 import { APPLICATIONS_PATH } from "@/lib/applications/paths";
 import { NAV_MESSAGES } from "@/lib/navigation/messages";
 
@@ -199,6 +199,150 @@ test("stores an injection-style title literally", async ({ browser }) => {
   await page.reload();
   await expect(page.getByText(INJECTION_TITLE, { exact: true })).toBeVisible();
   await context.close();
+});
+
+test("saves, replaces, clears, and reloads recruiter contact details", async ({ browser }) => {
+  const { context, page } = await signUpNewUser(browser, "apps-recruiter", DESKTOP_VIEWPORT);
+  const input = buildApplicationInput("recruiter");
+
+  try {
+    await openNewApplicationForm(page);
+    await fillApplicationForm(page, input);
+    await saveApplication(page);
+    await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/);
+
+    await expect(page.getByText("No recruiter saved")).toBeVisible();
+    await page.getByRole("button", { name: "Add recruiter" }).click();
+    await page.getByRole("textbox", { name: "Recruiter name" }).fill("Anna Svensson");
+    await page.getByRole("textbox", { name: "Contact details" }).fill("anna@example.com");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Anna Svensson")).toBeVisible();
+    await expect(page.getByText("anna@example.com")).toBeVisible();
+    await expect(page.getByRole("status")).toContainText("Changes saved");
+    await expectNoAxeViolations(page);
+
+    await page.getByRole("button", { name: "Edit recruiter" }).click();
+    await page.getByRole("textbox", { name: "Contact details" }).fill("+46 70 123 45 67");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("+46 70 123 45 67")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("+46 70 123 45 67")).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit recruiter" }).click();
+    await page.getByRole("textbox", { name: "Contact details" }).fill("");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("No contact details saved")).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit recruiter" }).click();
+    await page.getByRole("textbox", { name: "Recruiter name" }).fill("");
+    await page.getByRole("textbox", { name: "Contact details" }).fill("phone only");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Recruiter name" })).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByText("Name is required").first()).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    await page.getByRole("textbox", { name: "Recruiter name" }).fill("Anna Svensson");
+    await page.getByRole("textbox", { name: "Contact details" }).fill("");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Anna Svensson")).toBeVisible();
+    await page.getByRole("button", { name: "Edit recruiter" }).click();
+    await page.getByRole("textbox", { name: "Recruiter name" }).fill("");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("No recruiter saved")).toBeVisible();
+    await expectNoAxeViolations(page);
+  } finally {
+    await context.close();
+  }
+});
+
+test("retries a failed recruiter save without losing entered values", async ({ browser }) => {
+  const { context, page } = await signUpNewUser(browser, "apps-recruiter-retry", DESKTOP_VIEWPORT);
+  const input = buildApplicationInput("recruiter-retry");
+
+  try {
+    await openNewApplicationForm(page);
+    await fillApplicationForm(page, input);
+    await saveApplication(page);
+    await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/);
+
+    await page.getByRole("button", { name: RECRUITER_MESSAGES.addRecruiter }).click();
+    const name = "Anna Svensson";
+    const contact = "anna@example.com";
+    await page.getByRole("textbox", { name: RECRUITER_MESSAGES.nameLabel }).fill(name);
+    await page.getByRole("textbox", { name: RECRUITER_MESSAGES.contactLabel }).fill(contact);
+
+    const isServerAction = (request: { method(): string; headers(): Record<string, string> }) =>
+      request.method() === "POST" && "next-action" in request.headers();
+    await page.route("**/*", (route) => (isServerAction(route.request()) ? route.abort("connectionfailed") : route.continue()));
+
+    await page.getByRole("button", { name: RECRUITER_MESSAGES.save, exact: true }).click();
+    await expect(page.getByText(RECRUITER_MESSAGES.saveFailed)).toBeVisible();
+    await expect(page.getByRole("textbox", { name: RECRUITER_MESSAGES.nameLabel })).toHaveValue(name);
+    await expect(page.getByRole("textbox", { name: RECRUITER_MESSAGES.contactLabel })).toHaveValue(contact);
+
+    await page.unroute("**/*");
+    await page.getByRole("button", { name: RECRUITER_MESSAGES.retry, exact: true }).click();
+    await expect(page.getByText(name)).toBeVisible();
+    await expect(page.getByText(contact)).toBeVisible();
+    await expectNoAxeViolations(page);
+  } finally {
+    await context.close();
+  }
+});
+
+test("keeps recruiter placement responsive", async ({ browser }) => {
+  const { context, page } = await signUpNewUser(browser, "apps-recruiter-responsive", DESKTOP_VIEWPORT);
+  const input = buildApplicationInput("recruiter-responsive");
+
+  try {
+    await openNewApplicationForm(page);
+    await fillApplicationForm(page, input);
+    await saveApplication(page);
+    await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/);
+
+    const recruiterSection = page.getByRole("heading", { name: RECRUITER_MESSAGES.sectionLabel, exact: true }).locator("xpath=../..");
+    const jobDetailsSection = page.getByRole("heading", { name: APPLICATION_PAGE_MESSAGES.jobDetailsSection, exact: true }).locator("xpath=../..");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileRecruiter = await recruiterSection.boundingBox();
+    const mobileJobDetails = await jobDetailsSection.boundingBox();
+    expect(mobileRecruiter).not.toBeNull();
+    expect(mobileJobDetails).not.toBeNull();
+    expect(mobileRecruiter!.y).toBeGreaterThan(mobileJobDetails!.y);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    const desktopRecruiter = await recruiterSection.boundingBox();
+    const desktopJobDetails = await jobDetailsSection.boundingBox();
+    expect(desktopRecruiter).not.toBeNull();
+    expect(desktopJobDetails).not.toBeNull();
+    expect(desktopRecruiter!.x).toBeGreaterThan(desktopJobDetails!.x + desktopJobDetails!.width * 0.9);
+    await expectNoAxeViolations(page);
+  } finally {
+    await context.close();
+  }
+});
+
+test("supports keyboard dialog dismissal and focus restoration", async ({ browser }) => {
+  const { context, page } = await signUpNewUser(browser, "apps-recruiter-keyboard", DESKTOP_VIEWPORT);
+  const input = buildApplicationInput("recruiter-keyboard");
+
+  try {
+    await openNewApplicationForm(page);
+    await fillApplicationForm(page, input);
+    await saveApplication(page);
+    await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/);
+
+    const trigger = page.getByRole("button", { name: RECRUITER_MESSAGES.addRecruiter });
+    await trigger.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("button", { name: APPLICATION_PAGE_MESSAGES.cancel, exact: true })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  } finally {
+    await context.close();
+  }
 });
 
 test("keeps the input and succeeds on Retry after a failed save", async ({ browser }) => {

@@ -27,6 +27,7 @@ const detail: ApplicationDetail = {
   id, user_id: "user-1", title: "Frontend Engineer", company: "Acme", applied_date: "2026-11-17",
   location: "Remote", posting_url: "https://acme.test/job", status: "applied", closing_date: null,
   salary_info: "48,000 SEK/month", work_format: "remote", contract_type: null, discipline: "frontend", tech_stack: ["React"],
+  recruiter_name: null, recruiter_contact: null,
 };
 
 beforeEach(() => {
@@ -65,6 +66,19 @@ describe("ApplicationDetailPage", () => {
     expect(screen.getByText("Frontend")).toBeTruthy();
     expect(screen.getByText("TypeScript")).toBeTruthy();
     expect(screen.getByText("Not provided")).toBeTruthy();
+  });
+
+  it("renders the recruiter in the responsive side-column slice", async () => {
+    mocks.get.mockResolvedValue({
+      ...detail,
+      recruiter_name: "Anna Svensson",
+      recruiter_contact: "anna@example.com",
+    });
+    const { container } = render(await ApplicationDetailPage({ params: Promise.resolve({ id }) }));
+    expect(screen.getByRole("heading", { name: "Recruiter" })).toBeTruthy();
+    expect(screen.getByText("AS")).toBeTruthy();
+    expect(screen.getByText("anna@example.com")).toBeTruthy();
+    expect(container.querySelector('[class*="lg:grid-cols"]')).toBeTruthy();
   });
 
   it("renders not found for malformed and missing ids", async () => {

@@ -61,6 +61,36 @@ describe("proxy", () => {
     );
   });
 
+  it("preserves the expired-session redirect when GoTrue reports a cookie-backed session as missing", async () => {
+    setupClaims({ data: null, error: null });
+    const request = new NextRequest("https://example.test/dashboard", {
+      headers: {
+        cookie:
+          "sb-project-auth-token=base64-eyJhY2Nlc3NfdG9rZW4iOiJhY2Nlc3MiLCJyZWZyZXNoX3Rva2VuIjoicmVmcmVzaCJ9",
+      },
+    });
+
+    const response = await proxy(request);
+
+    expect(response.headers.get("location")).toBe(
+      "https://example.test/login?reason=session_expired&next=%2Fdashboard",
+    );
+    expect(response.headers.get("set-cookie")).toContain("sb-project-auth-token=");
+  });
+
+  it("keeps garbled auth cookies on the ordinary login redirect", async () => {
+    setupClaims({ data: null, error: null });
+    const request = new NextRequest("https://example.test/dashboard", {
+      headers: { cookie: "sb-project-auth-token=not-a-valid-session-cookie" },
+    });
+
+    const response = await proxy(request);
+
+    expect(response.headers.get("location")).toBe(
+      "https://example.test/login?next=%2Fdashboard",
+    );
+  });
+
   it("allows verification failures through to the DAL", async () => {
     setupClaims({ data: null, error: new Error("offline") });
     const response = await proxy(new NextRequest("https://example.test/dashboard"));

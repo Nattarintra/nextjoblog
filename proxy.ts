@@ -20,6 +20,34 @@ function requestSearchWithoutRsc(search: string): string {
   return result === "" ? "" : `?${result}`;
 }
 
+function hasValidAuthSessionCookie(
+  cookies: readonly { name: string; value: string }[],
+  storageKey: string,
+): boolean {
+  const directCookie = cookies.find(({ name }) => name === storageKey);
+  const chunkCookies = cookies
+    .filter(({ name }) => isChunkLike(name, storageKey))
+    .sort((left, right) => left.name.localeCompare(right.name, undefined, { numeric: true }));
+  const rawValue = directCookie?.value ?? chunkCookies.map(({ value }) => value).join("");
+
+  if (!rawValue.startsWith("base64-")) return false;
+
+  try {
+    const base64 = rawValue
+      .slice("base64-".length)
+      .replaceAll("-", "+")
+      .replaceAll("_", "/");
+    const encoded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const session = JSON.parse(atob(encoded)) as {
+      access_token?: unknown;
+      refresh_token?: unknown;
+    };
+    return typeof session.access_token === "string" && typeof session.refresh_token === "string";
+  } catch {
+    return false;
+  }
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const pathname = request.nextUrl.pathname;
   const search = requestSearchWithoutRsc(request.nextUrl.search);
@@ -95,19 +123,42 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       .map(({ name }) => name)
       : [];
 
-  expiredAuthCookieNames.forEach((name) => response.cookies.delete(name));
+  // GoTrue can report an expired timeboxed session as "missing" after it has
+  // already invalidated the refresh token. The request still carries the
+  // valid session cookie at that point, so preserve the expired-session UX
+  // while clearing the cookie on this response. Malformed cookies remain
+  // ordinary logged-out redirects.
+  const hasValidSessionCookie = hasValidAuthSessionCookie(
+    request.cookies.getAll(),
+    authCookieStorageKey,
+  );
+  const effectiveAuthState =
+    authState.kind === "unauthenticated" &&
+    authState.reason === "missing" &&
+    hasValidSessionCookie
+      ? { ...authState, reason: "expired" as const }
+      : authState;
+  const effectiveExpiredAuthCookieNames =
+    effectiveAuthState.kind === "unauthenticated" && effectiveAuthState.reason === "expired"
+      ? request.cookies
+        .getAll()
+        .filter(({ name }) => isChunkLike(name, authCookieStorageKey))
+        .map(({ name }) => name)
+      : expiredAuthCookieNames;
+
+  effectiveExpiredAuthCookieNames.forEach((name) => response.cookies.delete(name));
 
   const decision = decideRouteAccess({
     pathname,
     search,
-    authState: authState.kind,
+    authState: effectiveAuthState.kind,
   });
 
   if (decision.action === "redirect") {
     // A confirmed-expired session gets the informational login state; a missing
     // or invalid one keeps the plain login redirect.
     const location =
-      authState.kind === "unauthenticated" && authState.reason === "expired"
+      effectiveAuthState.kind === "unauthenticated" && effectiveAuthState.reason === "expired"
         ? buildSessionExpiredLoginUrl(`${pathname}${search}`)
         : decision.location;
     const redirect = createAuthRedirect(location, request.url, response);
@@ -116,7 +167,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     // that the session was expired. Re-apply deletion to the final redirect
     // response so those writes cannot turn an expired cookie into an empty,
     // session-scoped cookie.
-    expiredAuthCookieNames.forEach((name) => redirect.cookies.delete(name));
+    effectiveExpiredAuthCookieNames.forEach((name) => redirect.cookies.delete(name));
     return redirect;
   }
 

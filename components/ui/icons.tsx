@@ -16,6 +16,7 @@ const ICON_SHAPES = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" strokeWidth="2.3" strokeLinecap="round" />,
+  edit: <path d="M5 16.8V20h3.2L18.9 9.3l-3.2-3.2L5 16.8zM14.8 6.1l3.2 3.2" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" strokeWidth="2" strokeLinecap="round" />,
   close: <path d="M6 6l12 12M18 6L6 18" strokeWidth="2.4" strokeLinecap="round" />,
   file: (

@@ -1,4 +1,7 @@
 export const MAX_TEXT_LENGTH = 200;
+export const MAX_RECRUITER_NAME_LENGTH = MAX_TEXT_LENGTH;
+export const MAX_RECRUITER_CONTACT_LENGTH = MAX_TEXT_LENGTH;
+export const RECRUITER_TOAST_DISMISS_MS = 4_000;
 export const MAX_URL_LENGTH = 2048;
 /** Explicit safety bound for the Story 1.4 application list. */
 export const MAX_APPLICATION_LIST_ROWS = 500;

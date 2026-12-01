@@ -3,7 +3,6 @@ import { formatDisplayDate } from "@/lib/applications/dates";
 import { APPLICATION_PAGE_MESSAGES } from "@/lib/applications/messages";
 import { applicationDetailPath } from "@/lib/applications/paths";
 import type { ApplicationSummary } from "@/lib/applications/types";
-import Link from "next/link";
 
 import { PostingLink } from "./PostingLink";
 
@@ -13,9 +12,10 @@ export function ApplicationRow({ application }: { application: ApplicationSummar
   return (
     <li className="flex flex-col gap-2 border-b border-border px-4 py-3.5 last:border-b-0 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,auto)_auto] md:items-center md:gap-6">
       <div className="min-w-0">
-        <Link href={applicationDetailPath(application.id)} className="inline-flex min-h-11 max-w-full items-center truncate font-semibold text-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azure">
+        {/* Native navigation keeps the capped 500-row list out of the client router. */}
+        <a href={applicationDetailPath(application.id)} className="inline-flex min-h-11 max-w-full items-center truncate font-semibold text-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azure">
           <span className="truncate">{title}</span>
-        </Link>
+        </a>
         <p className="truncate text-sm text-text-2">{company}</p>
       </div>
       <p className="truncate text-[13.5px] text-text-2">{location}</p>
