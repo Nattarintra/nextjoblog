@@ -1,13 +1,18 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 
 import { APPLICATION_EVENTS, logApplicationEvent } from "@/lib/applications/log";
 import { logApplication } from "@/lib/applications/log-application";
 import { readApplicationFormData } from "@/lib/applications/form-data";
 import { applicationDetailPath } from "@/lib/applications/paths";
-import { createApplicationWriter } from "@/lib/applications/repository";
-import type { ApplicationFormState } from "@/lib/applications/types";
+import { createApplicationContactWriter, createApplicationWriter } from "@/lib/applications/repository";
+import { createSaveRecruiterContactAction } from "@/lib/applications/save-recruiter-contact-action";
+import type {
+  ApplicationFormState,
+  RecruiterContactFormState,
+} from "@/lib/applications/types";
 import { requireSession } from "@/lib/auth/require-session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -39,4 +44,16 @@ export async function logApplicationAction(
   // redirect() throws, so it stays outside any try/catch.
   if (result.status === "created") redirect(applicationDetailPath(result.id));
   return result;
+}
+
+export async function saveRecruiterContactAction(
+  previousState: RecruiterContactFormState,
+  formData: FormData,
+): Promise<RecruiterContactFormState> {
+  return createSaveRecruiterContactAction({
+    requireSession,
+    createWriter: async () => createApplicationContactWriter(await createServerSupabaseClient()),
+    log: logApplicationEvent,
+    revalidate: revalidatePath,
+  })(previousState, formData);
 }

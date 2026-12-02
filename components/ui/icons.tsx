@@ -16,6 +16,7 @@ const ICON_SHAPES = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" strokeWidth="2.3" strokeLinecap="round" />,
+  edit: <path d="M5 16.8V20h3.2L18.9 9.3l-3.2-3.2L5 16.8zM14.8 6.1l3.2 3.2" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" strokeWidth="2" strokeLinecap="round" />,
   close: <path d="M6 6l12 12M18 6L6 18" strokeWidth="2.4" strokeLinecap="round" />,
   file: (
@@ -28,6 +29,12 @@ const ICON_SHAPES = {
     <>
       <rect x="4" y="5.5" width="16" height="15" rx="2.4" strokeWidth="1.9" />
       <path d="M4 10h16M8 3.5v3M16 3.5v3" strokeWidth="1.9" strokeLinecap="round" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="10.8" cy="10.8" r="6.5" strokeWidth="1.9" />
+      <path d="M16 16l4 4" strokeWidth="1.9" strokeLinecap="round" />
     </>
   ),
   chevronLeft: <path d="M15 6l-6 6 6 6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />,

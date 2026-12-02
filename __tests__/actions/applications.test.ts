@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   createServerSupabaseClient: vi.fn(),
   redirect: vi.fn(),
+  revalidatePath: vi.fn(),
   insert: vi.fn(),
   logApplicationEvent: vi.fn(),
 }));
@@ -11,8 +12,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth/require-session", () => ({ requireSession: mocks.requireSession }));
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabaseClient: mocks.createServerSupabaseClient }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/applications/repository", () => ({
   createApplicationWriter: () => ({ insert: mocks.insert }),
+  createApplicationContactWriter: () => ({ updateRecruiterContact: vi.fn() }),
 }));
 vi.mock("@/lib/applications/log", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/applications/log")>()),

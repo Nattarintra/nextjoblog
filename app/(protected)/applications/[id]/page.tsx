@@ -14,6 +14,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 import { ApplicationHero } from "./_components/ApplicationHero";
 import { JobDetailsCard } from "./_components/JobDetailsCard";
+import { RecruiterContactCard } from "./_components/RecruiterContactCard";
 import { SessionCheckFailed } from "../../_components/SessionCheckFailed";
 
 export const metadata: Metadata = { title: APPLICATION_PAGE_MESSAGES.detailMetadataTitle };
@@ -47,9 +48,17 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       <PageHeader title={APPLICATION_PAGE_MESSAGES.detailTitle} backHref={APPLICATIONS_PATH} />
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-5">
-        <ApplicationHero application={application} />
-        <JobDetailsCard application={application} />
+      <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-3 px-4 py-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-3">
+          <ApplicationHero application={application} />
+          <JobDetailsCard application={application} />
+        </div>
+        <div className="min-w-0">
+          <RecruiterContactCard
+            applicationId={application.id}
+            contact={{ recruiterName: application.recruiter_name, recruiterContact: application.recruiter_contact }}
+          />
+        </div>
       </div>
     </main>
   );

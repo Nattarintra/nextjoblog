@@ -35,11 +35,37 @@ export const APPLICATION_MESSAGES = {
   save: "Save",
 } as const;
 
+export const RECRUITER_MESSAGES = {
+  sectionLabel: "Recruiter",
+  editorDescription: "Save one recruiter or hiring-manager contact for this application.",
+  errorSummaryHeading: "Check the highlighted fields",
+  closeEditor: "Close recruiter editor",
+  contactHelp: "Email address or phone number",
+  nameLabel: "Recruiter name",
+  contactLabel: "Contact details",
+  nameRequired: "Name is required",
+  noContactDetails: "No contact details saved",
+  noRecruiterName: "No recruiter name saved",
+  noRecruiter: "No recruiter saved",
+  addRecruiter: "Add recruiter",
+  editRecruiter: "Edit recruiter",
+  saveFailed: "Couldn't save recruiter details. Everything you entered is still here.",
+  retry: "Retry",
+  save: "Save",
+  changesSaved: "Changes saved",
+  changesSavedDetail: "Recruiter details saved.",
+  dismissChangesSaved: "Dismiss changes-saved message",
+} as const;
+
 /** Copy for the Add and List screens (design section 02). */
 export const APPLICATION_PAGE_MESSAGES = {
   listTitle: "Applications",
   listSubtitle: "Every job you've applied to, newest first",
   listAriaLabel: "Applications",
+  listColumnRoleCompany: "Role · Company",
+  listColumnLocation: "Location",
+  listColumnApplied: "Applied",
+  listColumnStatus: "Status",
   listLoadFailed: "Couldn't load your applications. Refresh the page to try again.",
   listCapped: (count: number) => `Showing your ${count} most recent applications.`,
   appliedOn: (displayDate: string) => `Applied ${displayDate}`,
@@ -70,4 +96,8 @@ export const APPLICATION_PAGE_MESSAGES = {
   detailTechnologyLabel: "Technologies",
   detailLoadFailed: "Couldn't load this application. Refresh the page to try again.",
   postingLinkLabel: (title: string, company: string) => `Open job posting for ${title} at ${company}`,
+  notFoundTitle: "Application not found",
+  notFoundDescription: "It may have been deleted, or the link may be wrong.",
+  backToApplications: "Back to applications",
+  goToDashboard: "Go to Dashboard",
 } as const;

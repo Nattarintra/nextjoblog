@@ -4,11 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ApplicationRepositoryError,
   createApplicationDetailReader,
+  createApplicationContactWriter,
   createApplicationReader,
   createApplicationWriter,
   createProfileTimeZoneReader,
 } from "@/lib/applications/repository";
-import { LIST_PAGE_SIZE } from "@/lib/applications/limits";
+import { MAX_APPLICATION_LIST_ROWS } from "@/lib/applications/limits";
 import type { NewApplicationRecord } from "@/lib/applications/types";
 
 type Result = { data?: unknown; error?: { code?: string } | null };
@@ -23,6 +24,7 @@ function fakeClient(results: { insert?: Result; select?: Result }) {
       return result ? Promise.resolve({ data: null, error: null, ...result }) : builder;
     });
   builder.select = record("select");
+  builder.update = record("update");
   builder.eq = record("eq");
   builder.order = vi.fn((...args: unknown[]) => {
     calls.push(["order", args]);
@@ -131,7 +133,7 @@ describe("createApplicationReader", () => {
   it("caps the list at the page size", async () => {
     const { client, calls } = fakeClient({ select: { data: [] } });
     await createApplicationReader(client).list();
-    expect(calls).toContainEqual(["limit", [LIST_PAGE_SIZE]]);
+    expect(calls).toContainEqual(["limit", [MAX_APPLICATION_LIST_ROWS]]);
   });
 
   it("returns an empty list when no data comes back", async () => {
@@ -154,7 +156,7 @@ describe("createApplicationDetailReader", () => {
     expect(await createApplicationDetailReader(client).get(id)).toEqual(detail);
     expect(calls).toContainEqual(["eq", ["id", id]]);
     expect(calls.find(([name]) => name === "select")?.[1][0]).toBe(
-      "id, title, company, applied_date, location, posting_url, closing_date, salary_info, work_format, contract_type, discipline, tech_stack, status",
+      "id, title, company, applied_date, location, posting_url, closing_date, salary_info, work_format, contract_type, discipline, tech_stack, recruiter_name, recruiter_contact, status",
     );
   });
 
@@ -172,6 +174,39 @@ describe("createApplicationDetailReader", () => {
   it("throws a code-only error when the detail query fails", async () => {
     const { client } = fakeClient({ select: { error: { code: "XX000" } } });
     await expect(createApplicationDetailReader(client).get(id)).rejects.toMatchObject({ code: "XX000" });
+  });
+});
+
+describe("createApplicationContactWriter", () => {
+  const contact = { recruiterName: "Anna Svensson", recruiterContact: "+46 70 123 45 67" };
+
+  it("updates only the recruiter columns and returns the stored contact", async () => {
+    const { client, calls } = fakeClient({ select: { data: { recruiter_name: contact.recruiterName, recruiter_contact: contact.recruiterContact } } });
+    await expect(createApplicationContactWriter(client).updateRecruiterContact("app-1", contact)).resolves.toEqual(contact);
+    expect(calls).toContainEqual(["update", [{ recruiter_name: "Anna Svensson", recruiter_contact: "+46 70 123 45 67" }]]);
+    expect(calls).toContainEqual(["eq", ["id", "app-1"]]);
+    expect(calls).toContainEqual(["select", ["recruiter_name, recruiter_contact"]]);
+  });
+
+  it("supports name-only and clear updates", async () => {
+    const { client } = fakeClient({ select: { data: { recruiter_name: "Anna Svensson", recruiter_contact: null } } });
+    await expect(createApplicationContactWriter(client).updateRecruiterContact("app-1", { recruiterName: "Anna Svensson", recruiterContact: null })).resolves.toEqual({ recruiterName: "Anna Svensson", recruiterContact: null });
+    const clear = fakeClient({ select: { data: { recruiter_name: null, recruiter_contact: null } } });
+    await expect(createApplicationContactWriter(clear.client).updateRecruiterContact("app-1", { recruiterName: null, recruiterContact: null })).resolves.toEqual({ recruiterName: null, recruiterContact: null });
+  });
+
+  it("returns null for an inaccessible row", async () => {
+    const { client } = fakeClient({ select: { data: null } });
+    await expect(createApplicationContactWriter(client).updateRecruiterContact("app-1", contact)).resolves.toBeNull();
+  });
+
+  it("maps provider failures to the safe repository error", async () => {
+    const { client } = fakeClient({ select: { error: { code: "42501" } } });
+    await expect(createApplicationContactWriter(client).updateRecruiterContact("app-1", contact)).rejects.toMatchObject({
+      name: "ApplicationRepositoryError",
+      code: "42501",
+      message: "Application repository operation failed",
+    });
   });
 });
 

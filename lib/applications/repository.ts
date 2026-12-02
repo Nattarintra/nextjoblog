@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { LIST_PAGE_SIZE } from "@/lib/applications/limits";
+import { MAX_APPLICATION_LIST_ROWS } from "@/lib/applications/limits";
 import type {
   ApplicationDetailReader,
+  ApplicationContactWriter,
   ApplicationReader,
   ApplicationWriter,
 } from "@/lib/applications/ports";
@@ -24,7 +25,8 @@ const UNIQUE_VIOLATION_CODE = "23505";
 const CONTENT_COLUMNS = FIELD_NAMES.join(", ");
 const LIST_COLUMNS = ["id", CONTENT_COLUMNS, "status"].join(", ");
 const IDEMPOTENCY_COLUMNS = [...FIELD_NAMES, ...OPTIONAL_FIELD_NAMES] as const;
-const DETAIL_COLUMNS = ["id", ...IDEMPOTENCY_COLUMNS, "status"].join(", ");
+const DETAIL_COLUMNS = ["id", ...IDEMPOTENCY_COLUMNS, "recruiter_name", "recruiter_contact", "status"].join(", ");
+const RECRUITER_COLUMNS = "recruiter_name, recruiter_contact";
 
 /** Carries only the provider error code, so messages can never leak to callers or logs. */
 export class ApplicationRepositoryError extends Error {
@@ -103,7 +105,7 @@ export function createApplicationReader(client: SupabaseClient): ApplicationRead
         .select(LIST_COLUMNS)
         .order("applied_date", { ascending: false })
         .order("created_at", { ascending: false })
-        .limit(LIST_PAGE_SIZE)
+        .limit(MAX_APPLICATION_LIST_ROWS)
         .returns<ApplicationSummary[]>();
       if (error) throw new ApplicationRepositoryError(error.code);
       return data ?? [];
@@ -123,6 +125,28 @@ export function createApplicationDetailReader(client: SupabaseClient): Applicati
         .maybeSingle<ApplicationDetail>();
       if (error) throw new ApplicationRepositoryError(error.code);
       return data ?? null;
+    },
+  };
+}
+
+export function createApplicationContactWriter(client: SupabaseClient): ApplicationContactWriter {
+  return {
+    async updateRecruiterContact(applicationId, contact) {
+      const { data, error } = await client
+        .from(APPLICATIONS_TABLE)
+        .update({
+          recruiter_name: contact.recruiterName,
+          recruiter_contact: contact.recruiterContact,
+        })
+        .eq("id", applicationId)
+        .select(RECRUITER_COLUMNS)
+        .maybeSingle<{ recruiter_name: string | null; recruiter_contact: string | null }>();
+      if (error) throw new ApplicationRepositoryError(error.code);
+      if (!data) return null;
+      return {
+        recruiterName: data.recruiter_name,
+        recruiterContact: data.recruiter_contact,
+      };
     },
   };
 }

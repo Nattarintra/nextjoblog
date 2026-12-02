@@ -1,5 +1,11 @@
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DISPLAY_LOCALE = "en-GB";
+const DISPLAY_DATE_FORMATTER = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
 
 export function isValidIsoDate(value: string): boolean {
   const match = ISO_DATE_PATTERN.exec(value);
@@ -24,12 +30,7 @@ export function todayInTimeZone(now: Date, timeZone: string): string {
 /** "17 Nov 2026" for a valid ISO date; returns the input unchanged otherwise. */
 export function formatDisplayDate(isoDate: string): string {
   if (!isValidIsoDate(isoDate)) return isoDate;
-  return new Intl.DateTimeFormat(DISPLAY_LOCALE, {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(`${isoDate}T00:00:00Z`));
+  return DISPLAY_DATE_FORMATTER.format(new Date(`${isoDate}T00:00:00Z`));
 }
 
 /** Local-time Date for a valid ISO date (no UTC shift), for calendar widgets. */

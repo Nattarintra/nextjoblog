@@ -6,6 +6,9 @@ export const APPLICATION_EVENTS = {
   missingUserId: "applications.log.missing_user_id",
   listFailed: "applications.log.list_failed",
   detailFailed: "applications.log.detail_failed",
+  recruiterSaveFailed: "applications.recruiter.save_failed",
+  recruiterMissingUserId: "applications.recruiter.missing_user_id",
+  recruiterNotFound: "applications.recruiter.not_found",
 } as const;
 
 export type ApplicationLogger = (event: string, details?: ErrorLogDetails) => void;
