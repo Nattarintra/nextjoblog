@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { APPLICATION_MESSAGES, APPLICATION_PAGE_MESSAGES, RECRUITER_MESSAGES } from "@/lib/applications/messages";
+import {
+  APPLICATION_MESSAGES,
+  APPLICATION_PAGE_MESSAGES,
+  CONVERSATION_NOTE_MESSAGES,
+  RECRUITER_MESSAGES,
+} from "@/lib/applications/messages";
+import { DEFAULT_TIME_ZONE } from "@/lib/applications/limits";
 import { APPLICATIONS_PATH } from "@/lib/applications/paths";
 import { NAV_MESSAGES } from "@/lib/navigation/messages";
 
@@ -36,6 +42,39 @@ async function choosePill(page: Page, label: string) {
 async function chooseCalendarDay(page: Page, field: RegExp, day: RegExp) {
   await page.getByRole("button", { name: field }).click();
   await page.getByRole("dialog").getByRole("button", { name: day }).click();
+}
+
+function ordinalDay(day: number): string {
+  if (day % 100 >= 11 && day % 100 <= 13) return `${day}th`;
+  return `${day}${day % 10 === 1 ? "st" : day % 10 === 2 ? "nd" : day % 10 === 3 ? "rd" : "th"}`;
+}
+
+function calendarDateLabel(date: Date): RegExp {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: DEFAULT_TIME_ZONE,
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).formatToParts(date);
+  const month = parts.find(({ type }) => type === "month")?.value;
+  const day = Number(parts.find(({ type }) => type === "day")?.value);
+  const year = parts.find(({ type }) => type === "year")?.value;
+  return new RegExp(`${month} ${ordinalDay(day)}, ${year}`);
+}
+
+async function chooseConversationDate(page: Page, date: Date) {
+  await page.getByRole("button", { name: /note date/i }).click();
+  const dialog = page.getByRole("dialog");
+  const label = calendarDateLabel(date);
+  for (let month = 0; month < 2; month += 1) {
+    const day = dialog.getByRole("button", { name: label });
+    if (await day.count()) {
+      await day.click();
+      return;
+    }
+    await dialog.getByRole("button", { name: /previous month/i }).click();
+  }
+  throw new Error(`Could not find conversation date ${label}`);
 }
 
 async function fillOptionalDetails(page: Page) {
@@ -249,6 +288,103 @@ test("saves, replaces, clears, and reloads recruiter contact details", async ({ 
     await page.getByRole("textbox", { name: "Recruiter name" }).fill("");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("No recruiter saved")).toBeVisible();
+    await expectNoAxeViolations(page);
+  } finally {
+    await context.close();
+  }
+});
+
+test("saves current and backdated conversation notes newest first without mutating the application", async ({ browser }) => {
+  const { context, page } = await signUpNewUser(browser, "apps-notes", DESKTOP_VIEWPORT);
+  const input = buildApplicationInput("notes");
+
+  try {
+    await openNewApplicationForm(page);
+    await fillApplicationForm(page, input);
+    await saveApplication(page);
+    await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/);
+    const applicationId = page.url().split("/").pop()!;
+
+    const { data: before, error: beforeError } = await supabaseAdmin
+      .from("applications")
+      .select("status, updated_at")
+      .eq("id", applicationId)
+      .single();
+    expect(beforeError).toBeNull();
+
+    const noteList = page.getByRole("list", { name: CONVERSATION_NOTE_MESSAGES.sectionLabel });
+    const note = page.getByRole("textbox", { name: CONVERSATION_NOTE_MESSAGES.addLabel });
+    const add = page.getByRole("button", { name: CONVERSATION_NOTE_MESSAGES.save, exact: true });
+    expect(add).toBeDisabled();
+
+    await note.fill("Discussed salary range");
+    await add.click();
+    await expect(noteList.getByText("Discussed salary range", { exact: true })).toBeVisible();
+
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    await chooseConversationDate(page, yesterday);
+    await note.fill("Agreed on interview timeline");
+    await add.click();
+    await expect(noteList.getByText("Agreed on interview timeline", { exact: true })).toBeVisible();
+
+    await note.fill("Sent follow-up materials");
+    await add.click();
+    await expect(noteList.getByText("Sent follow-up materials", { exact: true })).toBeVisible();
+    await page.reload();
+
+    const rows = page.getByRole("list", { name: CONVERSATION_NOTE_MESSAGES.sectionLabel }).getByRole("listitem");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toContainText("Sent follow-up materials");
+    await expect(rows.nth(1)).toContainText("Discussed salary range");
+    await expect(rows.nth(2)).toContainText("Agreed on interview timeline");
+
+    const { data: notes, error: notesError } = await supabaseAdmin
+      .from("conversation_notes")
+      .select("note, noted_at")
+      .eq("application_id", applicationId)
+      .order("noted_at", { ascending: false });
+    expect(notesError).toBeNull();
+    expect(notes).toHaveLength(3);
+    expect(notes?.[0].note).toBe("Sent follow-up materials");
+    expect(notes?.[2].note).toBe("Agreed on interview timeline");
+
+    const { data: after, error: afterError } = await supabaseAdmin
+      .from("applications")
+      .select("status, updated_at")
+      .eq("id", applicationId)
+      .single();
+    expect(afterError).toBeNull();
+    expect(after).toEqual(before);
+    await expectNoAxeViolations(page);
+  } finally {
+    await context.close();
+  }
+});
+
+test("retains conversation note values and succeeds on Retry after a failed save", async ({ browser }) => {
+  const { context, page } = await signUpNewUser(browser, "apps-notes-retry", DESKTOP_VIEWPORT);
+  const input = buildApplicationInput("notes-retry");
+  const noteText = "Retry this conversation note";
+
+  try {
+    await openNewApplicationForm(page);
+    await fillApplicationForm(page, input);
+    await saveApplication(page);
+    await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/);
+
+    const note = page.getByRole("textbox", { name: CONVERSATION_NOTE_MESSAGES.addLabel });
+    await note.fill(noteText);
+    const isServerAction = (request: { method(): string; headers(): Record<string, string> }) =>
+      request.method() === "POST" && "next-action" in request.headers();
+    await page.route("**/*", (route) => (isServerAction(route.request()) ? route.abort("connectionfailed") : route.continue()));
+
+    await page.getByRole("button", { name: CONVERSATION_NOTE_MESSAGES.save, exact: true }).click();
+    await expect(page.getByText(CONVERSATION_NOTE_MESSAGES.saveFailed)).toBeVisible();
+    await expect(note).toHaveValue(noteText);
+
+    await page.unroute("**/*");
+    await page.getByRole("button", { name: CONVERSATION_NOTE_MESSAGES.retry, exact: true }).click();
+    await expect(page.getByText(noteText, { exact: true })).toBeVisible();
     await expectNoAxeViolations(page);
   } finally {
     await context.close();

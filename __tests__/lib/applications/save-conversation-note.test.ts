@@ -43,6 +43,7 @@ describe("saveConversationNote", () => {
     const state = await saveConversationNote(dependencies, { applicationId: APPLICATION_ID, userId: USER_ID, values: { ...values, note: "   " } });
     expect(state).toMatchObject({ status: "invalid", values: { ...values, note: "   " } });
     expect(isVisible).not.toHaveBeenCalled();
+    expect(getTimeZone).not.toHaveBeenCalled();
     expect(revalidate).not.toHaveBeenCalled();
   });
 

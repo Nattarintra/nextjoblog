@@ -25,10 +25,7 @@ export function normalizeConversationNoteInput(input: ConversationNoteInput): Co
   };
 }
 
-export function validateConversationNoteInput(
-  input: ConversationNoteInput,
-  context: ConversationNoteValidationContext,
-): ConversationNoteValidationResult {
+export function validateConversationNoteInputShape(input: ConversationNoteInput): ConversationNoteValidationResult {
   const values = normalizeConversationNoteInput(input);
   const errors: ConversationNoteFieldErrors = {};
 
@@ -39,10 +36,21 @@ export function validateConversationNoteInput(
     errors.note = CONVERSATION_NOTE_MESSAGES.tooLong(MAX_CONVERSATION_NOTE_LENGTH);
   }
 
-  const today = todayInTimeZone(context.currentInstant, context.timeZone);
   if (!isValidIsoDate(values.noted_at_date)) {
     errors.noted_at_date = CONVERSATION_NOTE_MESSAGES.invalidDate;
-  } else if (values.noted_at_date > today) {
+  }
+
+  return { values, errors };
+}
+
+export function validateConversationNoteInput(
+  input: ConversationNoteInput,
+  context: ConversationNoteValidationContext,
+): ConversationNoteValidationResult {
+  const { values, errors } = validateConversationNoteInputShape(input);
+
+  const today = todayInTimeZone(context.currentInstant, context.timeZone);
+  if (!errors.noted_at_date && values.noted_at_date > today) {
     errors.noted_at_date = CONVERSATION_NOTE_MESSAGES.futureDate;
   }
 

@@ -1,4 +1,9 @@
-import { conversationNoteTimestamp, validateConversationNoteInput } from "@/lib/applications/conversation-notes";
+import {
+  conversationNoteTimestamp,
+  validateConversationNoteInput,
+  validateConversationNoteInputShape,
+} from "@/lib/applications/conversation-notes";
+import { todayInTimeZone } from "@/lib/applications/dates";
 import { APPLICATION_EVENTS, type ApplicationLogger } from "@/lib/applications/log";
 import { applicationDetailPath } from "@/lib/applications/paths";
 import type { ApplicationVisibilityReader, ConversationNoteWriter } from "@/lib/applications/ports";
@@ -30,6 +35,15 @@ export async function saveConversationNote(
     return { status: "error", values: input.values };
   }
 
+  const preliminaryValidation = validateConversationNoteInputShape(input.values);
+  if (Object.keys(preliminaryValidation.errors).length > 0) {
+    return {
+      status: "invalid",
+      errors: preliminaryValidation.errors,
+      values: input.values,
+    };
+  }
+
   const currentInstant = dependencies.now();
   let timeZone: string;
   try {
@@ -39,7 +53,7 @@ export async function saveConversationNote(
     return { status: "error", values: input.values };
   }
 
-  const validation = validateConversationNoteInput(input.values, { currentInstant, timeZone });
+  const validation = validateConversationNoteInput(preliminaryValidation.values, { currentInstant, timeZone });
   if (Object.keys(validation.errors).length > 0) {
     return { status: "invalid", errors: validation.errors, values: input.values };
   }
@@ -58,7 +72,7 @@ export async function saveConversationNote(
       notedAt: conversationNoteTimestamp(validation.values.noted_at_date, { currentInstant, timeZone }),
     });
     dependencies.revalidate(applicationDetailPath(input.applicationId));
-    return { status: "success", today: validation.values.noted_at_date };
+    return { status: "success", today: todayInTimeZone(currentInstant, timeZone) };
   } catch (error) {
     dependencies.log(APPLICATION_EVENTS.conversationNoteSaveFailed, describeError(error));
     return { status: "error", values: input.values };
