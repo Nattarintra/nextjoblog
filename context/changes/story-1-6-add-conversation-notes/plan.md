@@ -308,14 +308,14 @@ The final change must keep global coverage at or above 80% and `lib/applications
 
 #### Automated
 
-- [x] 2.1 Add focused note ports, repository projections/writes, forward-only RLS migrations, and SQL/RLS tests.
-- [x] 2.2 Verify repository projections, ordering, allow-listed writes, safe errors, and relational policy behavior.
+- [x] 2.1 Add focused note ports, repository projections/writes, forward-only RLS migrations, and SQL/RLS tests. — 39f4c6d
+- [x] 2.2 Verify repository projections, ordering, allow-listed writes, safe errors, and relational policy behavior. — 39f4c6d
 
 ### Phase 3: Authenticated Server Action
 
 #### Automated
 
-- [ ] 3.1 Add the testable authenticated note action/service and action coverage.
+- [x] 3.1 Add the testable authenticated note action/service and action coverage.
 
 ### Phase 4: Detail-page loading and accessible UI
 
