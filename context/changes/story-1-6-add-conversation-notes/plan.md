@@ -302,14 +302,14 @@ The final change must keep global coverage at or above 80% and `lib/applications
 
 #### Automated
 
-- [x] 1.1 Add note contracts, constants, validation, timezone conversion, ordering, and pure-function tests.
+- [x] 1.1 Add note contracts, constants, validation, timezone conversion, ordering, and pure-function tests. — ab76140
 
 ### Phase 2: Ports, repository, and database security
 
 #### Automated
 
-- [ ] 2.1 Add focused note ports, repository projections/writes, forward-only RLS migrations, and SQL/RLS tests.
-- [ ] 2.2 Verify repository projections, ordering, allow-listed writes, safe errors, and relational policy behavior.
+- [x] 2.1 Add focused note ports, repository projections/writes, forward-only RLS migrations, and SQL/RLS tests.
+- [x] 2.2 Verify repository projections, ordering, allow-listed writes, safe errors, and relational policy behavior.
 
 ### Phase 3: Authenticated Server Action
 

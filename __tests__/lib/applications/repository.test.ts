@@ -4,9 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ApplicationRepositoryError,
   createApplicationDetailReader,
+  createApplicationVisibilityReader,
   createApplicationContactWriter,
   createApplicationReader,
   createApplicationWriter,
+  createConversationNoteReader,
+  createConversationNoteWriter,
   createProfileTimeZoneReader,
 } from "@/lib/applications/repository";
 import { MAX_APPLICATION_LIST_ROWS } from "@/lib/applications/limits";
@@ -36,7 +39,17 @@ function fakeClient(results: { insert?: Result; select?: Result }) {
   });
   builder.returns = record("returns", results.select);
   builder.maybeSingle = record("maybeSingle", results.select);
-  const insert = record("insert", results.insert);
+  const insert = vi.fn((...args: unknown[]) => {
+    calls.push(["insert", args]);
+    const chain = { ...builder } as Record<string, unknown> & { then: Promise<unknown>["then"] };
+    chain.select = vi.fn((...selectArgs: unknown[]) => {
+      calls.push(["select", selectArgs]);
+      return chain;
+    });
+    chain.maybeSingle = vi.fn(() => Promise.resolve({ data: null, error: null, ...results.select }));
+    chain.then = ((resolve, reject) => Promise.resolve({ data: null, error: null, ...results.insert }).then(resolve, reject)) as Promise<unknown>["then"];
+    return chain;
+  });
   const from = vi.fn((table: string) => {
     calls.push(["from", [table]]);
     return { ...builder, insert };
@@ -207,6 +220,74 @@ describe("createApplicationContactWriter", () => {
       code: "42501",
       message: "Application repository operation failed",
     });
+  });
+});
+
+describe("conversation note repositories", () => {
+  const applicationId = "11111111-1111-4111-8111-111111111111";
+  const note = {
+    id: "note-1",
+    application_id: applicationId,
+    note: "Discussed salary",
+    noted_at: "2026-12-03T10:20:00.000Z",
+  };
+
+  it("lists explicit note columns in deterministic newest-first order", async () => {
+    const { client, calls } = fakeClient({ select: { data: [note] } });
+    await expect(createConversationNoteReader(client).list(applicationId)).resolves.toEqual([{
+      id: note.id,
+      applicationId,
+      note: note.note,
+      notedAt: note.noted_at,
+    }]);
+    expect(calls).toContainEqual(["from", ["conversation_notes"]]);
+    expect(calls.find(([name]) => name === "select")?.[1][0]).toBe("id, application_id, user_id, note, noted_at");
+    expect(calls.filter(([name]) => name === "order").map(([, args]) => args)).toEqual([
+      ["noted_at", { ascending: false }],
+      ["id", { ascending: false }],
+    ]);
+  });
+
+  it("returns an empty list and maps read failures safely", async () => {
+    const empty = fakeClient({ select: { data: null } });
+    await expect(createConversationNoteReader(empty.client).list(applicationId)).resolves.toEqual([]);
+    const failed = fakeClient({ select: { error: { code: "42501" } } });
+    await expect(createConversationNoteReader(failed.client).list(applicationId)).rejects.toMatchObject({
+      name: "ApplicationRepositoryError",
+      message: "Application repository operation failed",
+      code: "42501",
+    });
+  });
+
+  it("checks application visibility and maps missing rows to false", async () => {
+    const visible = fakeClient({ select: { data: { id: applicationId } } });
+    await expect(createApplicationVisibilityReader(visible.client).isVisible(applicationId)).resolves.toBe(true);
+    const missing = fakeClient({ select: { data: null } });
+    await expect(createApplicationVisibilityReader(missing.client).isVisible(applicationId)).resolves.toBe(false);
+  });
+
+  it("inserts only authenticated ownership and note fields", async () => {
+    const { client, calls } = fakeClient({ select: { data: note } });
+    await expect(createConversationNoteWriter(client).insert({
+      applicationId,
+      userId: "user-1",
+      note: note.note,
+      notedAt: note.noted_at,
+    })).resolves.toEqual({ id: note.id, applicationId, note: note.note, notedAt: note.noted_at });
+    expect(calls).toContainEqual(["insert", [{
+      application_id: applicationId,
+      user_id: "user-1",
+      note: note.note,
+      noted_at: note.noted_at,
+    }]]);
+    expect(calls).toContainEqual(["select", ["id, application_id, user_id, note, noted_at"]]);
+  });
+
+  it("maps note insert provider and empty-row failures safely", async () => {
+    const failed = fakeClient({ select: { error: { code: "42501" } } });
+    await expect(createConversationNoteWriter(failed.client).insert({ applicationId, userId: "user-1", note: "x", notedAt: note.noted_at })).rejects.toMatchObject({ code: "42501" });
+    const empty = fakeClient({ select: { data: null } });
+    await expect(createConversationNoteWriter(empty.client).insert({ applicationId, userId: "user-1", note: "x", notedAt: note.noted_at })).rejects.toBeInstanceOf(ApplicationRepositoryError);
   });
 });
 
