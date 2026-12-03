@@ -61,6 +61,29 @@ export type RecruiterContactFormState =
   | { status: "error"; values: RecruiterContactInput }
   | { status: "success"; contact: RecruiterContact };
 
+export type ConversationNote = {
+  id: string;
+  applicationId: string;
+  note: string;
+  notedAt: string;
+};
+
+export type ConversationNoteInput = {
+  note: string;
+  noted_at_date: string;
+};
+
+export type ConversationNoteFieldName = keyof ConversationNoteInput;
+export type ConversationNoteFieldErrors = Partial<
+  Record<ConversationNoteFieldName, string>
+>;
+
+export type ConversationNoteFormState =
+  | undefined
+  | { status: "invalid"; errors: ConversationNoteFieldErrors; values: ConversationNoteInput }
+  | { status: "error"; values: ConversationNoteInput }
+  | { status: "success"; today: string };
+
 type StoredRecruiterContact = {
   recruiter_name: string | null;
   recruiter_contact: string | null;

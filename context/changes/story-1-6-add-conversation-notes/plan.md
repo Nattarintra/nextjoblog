@@ -302,7 +302,7 @@ The final change must keep global coverage at or above 80% and `lib/applications
 
 #### Automated
 
-- [ ] 1.1 Add note contracts, constants, validation, timezone conversion, ordering, and pure-function tests.
+- [x] 1.1 Add note contracts, constants, validation, timezone conversion, ordering, and pure-function tests.
 
 ### Phase 2: Ports, repository, and database security
 

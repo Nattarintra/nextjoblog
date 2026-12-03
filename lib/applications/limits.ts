@@ -9,3 +9,6 @@ export const DEFAULT_TIME_ZONE = "Europe/Stockholm";
 export const MAX_TAG_COUNT = 20;
 export const MAX_TAG_LENGTH = 40;
 export const TAG_LIMITS = { maxCount: MAX_TAG_COUNT, maxLength: MAX_TAG_LENGTH } as const;
+/** Conversation notes are intentionally bounded to keep detail pages readable. */
+export const MAX_CONVERSATION_NOTE_LENGTH = 2_000;
+export const CONVERSATION_NOTE_BACKDATED_HOUR = 12;

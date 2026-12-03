@@ -1,6 +1,7 @@
 import type {
   ApplicationDetail,
   ApplicationSummary,
+  ConversationNote,
   InsertOutcome,
   NewApplicationRecord,
   RecruiterContact,
@@ -24,4 +25,24 @@ export interface ApplicationReader {
 /** Detail read side, scoped to the signed-in user by the implementation. */
 export interface ApplicationDetailReader {
   get(id: string): Promise<ApplicationDetail | null>;
+}
+
+/** Read notes without widening the application detail projection. */
+export interface ConversationNoteReader {
+  list(applicationId: string): Promise<ConversationNote[]>;
+}
+
+/** Insert-only capability for the conversation-notes feature. */
+export interface ConversationNoteWriter {
+  insert(input: {
+    applicationId: string;
+    userId: string;
+    note: string;
+    notedAt: string;
+  }): Promise<ConversationNote>;
+}
+
+/** Narrow ownership check used before a note is inserted. */
+export interface ApplicationVisibilityReader {
+  isVisible(applicationId: string): Promise<boolean>;
 }

@@ -57,6 +57,23 @@ export const RECRUITER_MESSAGES = {
   dismissChangesSaved: "Dismiss changes-saved message",
 } as const;
 
+export const CONVERSATION_NOTE_MESSAGES = {
+  sectionLabel: "Conversation notes",
+  addLabel: "Add a note",
+  noteLabel: "Note",
+  dateLabel: "Note date",
+  placeholder: "What did you talk about?",
+  required: "Enter a note",
+  invalidCharacters: "The note contains characters that aren't allowed",
+  tooLong: (max: number) => `The note must be ${max} characters or fewer`,
+  invalidDate: "Enter a valid note date",
+  futureDate: "The note date cannot be in the future",
+  saveFailed: "Couldn't save the note. Everything you entered is still here.",
+  retry: "Retry",
+  save: "Add note",
+  changesSaved: "Note added",
+} as const;
+
 /** Copy for the Add and List screens (design section 02). */
 export const APPLICATION_PAGE_MESSAGES = {
   listTitle: "Applications",

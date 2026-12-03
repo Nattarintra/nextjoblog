@@ -1,9 +1,9 @@
 ---
 change_id: story-1-6-add-conversation-notes
 title: Add conversation notes
-status: plan_reviewed
+status: implementing
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 archived_at: null
 ---
 

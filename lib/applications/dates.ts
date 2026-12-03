@@ -7,6 +7,24 @@ const DISPLAY_DATE_FORMATTER = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   year: "numeric",
 });
 
+const DATE_TIME_PARTS = ["year", "month", "day", "hour", "minute", "second"] as const;
+
+function dateTimeParts(value: Date, timeZone: string): Record<(typeof DATE_TIME_PARTS)[number], number> {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(value);
+  return Object.fromEntries(
+    DATE_TIME_PARTS.map((part) => [part, Number(parts.find(({ type }) => type === part)?.value)]),
+  ) as Record<(typeof DATE_TIME_PARTS)[number], number>;
+}
+
 export function isValidIsoDate(value: string): boolean {
   const match = ISO_DATE_PATTERN.exec(value);
   if (!match) return false;
@@ -25,6 +43,26 @@ export function todayInTimeZone(now: Date, timeZone: string): string {
     month: "2-digit",
     day: "2-digit",
   }).format(now);
+}
+
+/** Convert a local wall-clock date/time without using the host machine timezone. */
+export function localDateTimeToUtc(isoDate: string, hour: number, timeZone: string): Date {
+  if (!isValidIsoDate(isoDate) || !Number.isInteger(hour) || hour < 0 || hour > 23) {
+    throw new RangeError("Invalid local date/time");
+  }
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const wallClockMs = Date.UTC(year, month - 1, day, hour);
+  const initialParts = dateTimeParts(new Date(wallClockMs), timeZone);
+  const initialOffsetMs =
+    Date.UTC(
+      initialParts.year,
+      initialParts.month - 1,
+      initialParts.day,
+      initialParts.hour,
+      initialParts.minute,
+      initialParts.second,
+    ) - wallClockMs;
+  return new Date(wallClockMs - initialOffsetMs);
 }
 
 /** "17 Nov 2026" for a valid ISO date; returns the input unchanged otherwise. */
