@@ -24,9 +24,9 @@ type Props = {
   submit?: Submit;
 };
 
-function Textarea({ defaultValue, onChange }: { defaultValue: string; onChange: (value: string) => void }) {
+function Textarea({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const { id, name, required, invalid, describedBy } = useFormFieldControl();
-  return <textarea id={id} name={name} defaultValue={defaultValue} onChange={(event) => onChange(event.target.value)} required={required} aria-invalid={invalid} aria-describedby={describedBy} rows={4} placeholder={CONVERSATION_NOTE_MESSAGES.placeholder} className={`${controlClassName(invalid)} resize-y`} />;
+  return <textarea id={id} name={name} value={value} onChange={(event) => onChange(event.target.value)} required={required} aria-invalid={invalid} aria-describedby={describedBy} rows={4} placeholder={CONVERSATION_NOTE_MESSAGES.placeholder} className={`${controlClassName(invalid)} resize-y`} />;
 }
 
 function submittedValues(formData: FormData) {
@@ -54,7 +54,7 @@ function ConversationNoteForm({ applicationId, today, formAction, state, pending
         </Alert>
       )}
       <FormField name="note" label={CONVERSATION_NOTE_MESSAGES.addLabel} error={errors.note}>
-        <Textarea defaultValue={formValues.note} onChange={(value) => setNote(value)} />
+        <Textarea value={note} onChange={(value) => setNote(value)} />
       </FormField>
       <FormField name="noted_at_date" label={CONVERSATION_NOTE_MESSAGES.dateLabel} error={errors.noted_at_date}>
         <DatePicker today={today} value={date || formValues.noted_at_date} maxDate={today} onChange={setDate} />
@@ -65,10 +65,13 @@ function ConversationNoteForm({ applicationId, today, formAction, state, pending
 }
 
 export function ConversationNotesCard({ applicationId, notes, timeZone, today, submit = saveConversationNoteAction }: Props) {
+  const [successResetCount, setSuccessResetCount] = useState(0);
   const [state, formAction, pending] = useActionState<ConversationNoteFormState, FormData>(
     async (_previousState, formData) => {
       try {
-        return await submit(_previousState, formData);
+        const result = await submit(_previousState, formData);
+        if (result?.status === "success") setSuccessResetCount((count) => count + 1);
+        return result;
       } catch {
         return { status: "error", values: submittedValues(formData) };
       }
@@ -76,7 +79,7 @@ export function ConversationNotesCard({ applicationId, notes, timeZone, today, s
     undefined,
   );
 
-  const formKey = state ? JSON.stringify(state) : "initial";
+  const formKey = state?.status === "success" ? `success-${successResetCount}` : state ? JSON.stringify(state) : "initial";
 
   return (
     <section aria-labelledby="conversation-notes-heading">

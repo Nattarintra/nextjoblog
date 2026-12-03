@@ -60,6 +60,28 @@ describe("ConversationNotesCard", () => {
     expect((screen.getByRole("textbox", { name: "Add a note" }) as HTMLTextAreaElement).value).toBe("");
   });
 
+  it("resets the date after consecutive successful saves", async () => {
+    const user = userEvent.setup();
+    const submit = vi.fn(async (_state, data) => ({
+      status: "success" as const,
+      today: "2026-11-20",
+      received: data,
+    } as never));
+    renderCard(submit);
+
+    await user.type(screen.getByRole("textbox", { name: "Add a note" }), "Backdated note");
+    await user.click(screen.getByRole("button", { name: /note date/i }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /19th/i }));
+    await user.click(screen.getByRole("button", { name: "Add note" }));
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+
+    await user.type(screen.getByRole("textbox", { name: "Add a note" }), "Current note");
+    await user.click(screen.getByRole("button", { name: "Add note" }));
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
+
+    expect((submit.mock.calls[1][1] as FormData).get("noted_at_date")).toBe("2026-11-20");
+  });
+
   it("disables the composer while saving", async () => {
     const user = userEvent.setup();
     let resolve: ((state: ConversationNoteFormState) => void) | undefined;

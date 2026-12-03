@@ -78,6 +78,20 @@ describe("proxy", () => {
     expect(response.headers.get("set-cookie")).toContain("sb-project-auth-token=");
   });
 
+  it("recognizes URI-encoded valid session cookies as expired sessions", async () => {
+    setupClaims({ data: null, error: null });
+    const cookie = encodeURIComponent(
+      "base64-eyJhY2Nlc3NfdG9rZW4iOiJhY2Nlc3MiLCJyZWZyZXNoX3Rva2VuIjoicmVmcmVzaCJ9",
+    );
+    const response = await proxy(new NextRequest("https://example.test/dashboard", {
+      headers: { cookie: `sb-project-auth-token=${cookie}` },
+    }));
+
+    expect(response.headers.get("location")).toBe(
+      "https://example.test/login?reason=session_expired&next=%2Fdashboard",
+    );
+  });
+
   it("keeps garbled auth cookies on the ordinary login redirect", async () => {
     setupClaims({ data: null, error: null });
     const request = new NextRequest("https://example.test/dashboard", {
