@@ -321,15 +321,15 @@ The final change must keep global coverage at or above 80% and `lib/applications
 
 #### Automated
 
-- [x] 4.1 Add parallel detail loading, the notes card/composer, accessibility coverage, and detail-page tests.
-- [x] 4.2 Verify component accessibility/state behavior and detail-page loading/error/placement behavior.
+- [x] 4.1 Add parallel detail loading, the notes card/composer, accessibility coverage, and detail-page tests. — 3771f89
+- [x] 4.2 Verify component accessibility/state behavior and detail-page loading/error/placement behavior. — 3771f89
 
 ### Phase 5: Layered verification and acceptance coverage
 
 #### Automated
 
-- [ ] 5.1 Run unit, coverage, typecheck, lint, build, database, and CI E2E/axe verification.
+- [x] 5.1 Run unit, coverage, typecheck, lint, build, database, and CI E2E/axe verification.
 
 #### Manual
 
-- [ ] 5.2 Verify the focused Applications Feature 1 visual treatment and responsive layout.
+- [x] 5.2 Verify the focused Applications Feature 1 visual treatment and responsive layout.

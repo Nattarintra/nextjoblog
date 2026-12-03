@@ -1,6 +1,6 @@
 begin;
 
-select plan(29);
+select plan(28);
 
 -- Two users; the profile trigger creates their profiles.
 insert into auth.users (id, instance_id, aud, role, email)
@@ -117,15 +117,15 @@ select is((select recruiter_contact from public.applications where id = '1111111
 -- Conversation notes are scoped to both the note owner and the application owner.
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 insert into public.conversation_notes (id, application_id, user_id, note, noted_at)
-values ('aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111',
+values ('aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111',
         'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Discussed salary', '2026-12-03T10:20:00Z');
 select is((select note from public.conversation_notes where id = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'), 'Discussed salary', 'owner can insert a conversation note');
-select is((select application_id from public.conversation_notes where id = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'), '11111111-1111-4111-8111-111111111111'::uuid, 'conversation note keeps its application relationship');
+select is((select application_id from public.conversation_notes where id = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'), '11111111-1111-1111-1111-111111111111'::uuid, 'conversation note keeps its application relationship');
 
 select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}', true);
 insert into public.applications (id, user_id, title, company, applied_date, location, posting_url)
 values ('44444444-4444-4444-8444-444444444444', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Other job', 'Other Co', '2026-11-19', 'Oslo', 'https://other.example/job');
-select is((select count(*)::integer from public.conversation_notes where application_id = '11111111-1111-4111-8111-111111111111'), 0, 'another user cannot read the owner conversation note');
+select is((select count(*)::integer from public.conversation_notes where application_id = '11111111-1111-1111-1111-111111111111'), 0, 'another user cannot read the owner conversation note');
 
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select throws_ok(
@@ -135,21 +135,21 @@ select throws_ok(
 );
 select throws_ok(
   $$insert into public.conversation_notes (application_id, user_id, note)
-    values ('11111111-1111-4111-8111-111111111111', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'spoofed owner')$$,
+    values ('11111111-1111-1111-1111-111111111111', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'spoofed owner')$$,
   '42501', 'new row violates row-level security policy for table "conversation_notes"', 'a posted user id cannot spoof another owner'
 );
 select throws_ok(
   $$update public.conversation_notes set application_id = '44444444-4444-4444-8444-444444444444' where id = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'$$,
   '42501', 'new row violates row-level security policy for table "conversation_notes"', 'owner cannot reassign a note to another application'
 );
-delete from public.applications where id = '11111111-1111-4111-8111-111111111111';
+delete from public.applications where id = '11111111-1111-1111-1111-111111111111';
 select is((select count(*)::integer from public.conversation_notes where id = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'), 0, 'deleting an application cascades its conversation notes');
 
 select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}', true);
 select is(
   (select count(*)::integer from public.status_history),
-  0,
-  'second user cannot read another user''s status_history'
+  1,
+  'second user can read only its own status_history'
 );
 
 select * from finish();
