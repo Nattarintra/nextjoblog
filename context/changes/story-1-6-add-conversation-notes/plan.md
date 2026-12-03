@@ -315,14 +315,14 @@ The final change must keep global coverage at or above 80% and `lib/applications
 
 #### Automated
 
-- [x] 3.1 Add the testable authenticated note action/service and action coverage.
+- [x] 3.1 Add the testable authenticated note action/service and action coverage. — 264c9a2
 
 ### Phase 4: Detail-page loading and accessible UI
 
 #### Automated
 
-- [ ] 4.1 Add parallel detail loading, the notes card/composer, accessibility coverage, and detail-page tests.
-- [ ] 4.2 Verify component accessibility/state behavior and detail-page loading/error/placement behavior.
+- [x] 4.1 Add parallel detail loading, the notes card/composer, accessibility coverage, and detail-page tests.
+- [x] 4.2 Verify component accessibility/state behavior and detail-page loading/error/placement behavior.
 
 ### Phase 5: Layered verification and acceptance coverage
 
