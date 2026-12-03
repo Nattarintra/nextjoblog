@@ -328,8 +328,8 @@ The final change must keep global coverage at or above 80% and `lib/applications
 
 #### Automated
 
-- [x] 5.1 Run unit, coverage, typecheck, lint, build, database, and CI E2E/axe verification.
+- [x] 5.1 Run unit, coverage, typecheck, lint, build, database, and CI E2E/axe verification. — 4bbe450
 
 #### Manual
 
-- [x] 5.2 Verify the focused Applications Feature 1 visual treatment and responsive layout.
+- [x] 5.2 Verify the focused Applications Feature 1 visual treatment and responsive layout. — 4bbe450
