@@ -101,6 +101,26 @@ describe("DatePicker", () => {
     expect(trigger().textContent).toContain("Select a date");
   });
 
+  it("supports a controlled value and maximum selectable date", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container, rerender } = renderPicker({ value: "2026-11-18", maxDate: TODAY, onChange });
+    expect(trigger().textContent).toContain("18 Nov 2026");
+    expect(hiddenValue(container, 'input[type="hidden"][name="applied_date"]')).toBe("2026-11-18");
+    await user.click(trigger());
+    expect((within(screen.getByRole("dialog")).getByRole("button", { name: /25th/i }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /17th/i }));
+    expect(onChange).toHaveBeenCalledWith("2026-11-17");
+    rerender(
+      <form aria-label="f">
+        <FormField name="applied_date" label="Applied date" required help="Defaults to today.">
+          <DatePicker today={TODAY} value="2026-11-19" maxDate={TODAY} />
+        </FormField>
+      </form>,
+    );
+    expect(trigger().textContent).toContain("19 Nov 2026");
+  });
+
   it.each([["click"], ["Enter"], ["Space"]])("opens on %s", async (how) => {
     const user = userEvent.setup();
     renderPicker();

@@ -41,8 +41,8 @@ test("logs out, lands on the login banner, and Back never shows the dashboard", 
 
   await page.goBack();
   // The browser may restore the protected detail route from its back-forward
-  // cache without making a request; reload it so the route guard is exercised.
-  await page.reload();
+  // cache without making a request; navigate to it so the route guard is exercised.
+  await page.goto(page.url(), { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(APPLICATION_LOGIN_REDIRECT_URL);
   await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).not.toBeVisible();
 

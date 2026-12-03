@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   revalidatePath: vi.fn(),
   insert: vi.fn(),
+  isVisible: vi.fn(),
+  noteInsert: vi.fn(),
+  profileTimeZone: vi.fn(),
   logApplicationEvent: vi.fn(),
 }));
 
@@ -16,6 +19,9 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/applications/repository", () => ({
   createApplicationWriter: () => ({ insert: mocks.insert }),
   createApplicationContactWriter: () => ({ updateRecruiterContact: vi.fn() }),
+  createApplicationVisibilityReader: () => ({ isVisible: mocks.isVisible }),
+  createConversationNoteWriter: () => ({ insert: mocks.noteInsert }),
+  createProfileTimeZoneReader: () => ({ getTimeZone: mocks.profileTimeZone }),
 }));
 vi.mock("@/lib/applications/log", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/applications/log")>()),

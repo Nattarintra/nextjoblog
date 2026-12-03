@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   get: vi.fn(),
+  listNotes: vi.fn(),
+  getTimeZone: vi.fn(),
   createServerSupabaseClient: vi.fn(),
   logApplicationEvent: vi.fn(),
   notFound: vi.fn(() => { throw new Error("NEXT_NOT_FOUND"); }),
@@ -11,7 +13,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/auth/require-session", () => ({ requireSession: mocks.requireSession }));
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabaseClient: mocks.createServerSupabaseClient }));
-vi.mock("@/lib/applications/repository", () => ({ createApplicationDetailReader: () => ({ get: mocks.get }) }));
+vi.mock("@/lib/applications/repository", () => ({
+  createApplicationDetailReader: () => ({ get: mocks.get }),
+  createConversationNoteReader: () => ({ list: mocks.listNotes }),
+  createProfileTimeZoneReader: () => ({ getTimeZone: mocks.getTimeZone }),
+}));
 vi.mock("@/lib/applications/log", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/applications/log")>()),
   logApplicationEvent: mocks.logApplicationEvent,
@@ -34,17 +40,24 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireSession.mockResolvedValue(SESSION);
   mocks.createServerSupabaseClient.mockResolvedValue({});
+  mocks.listNotes.mockResolvedValue([]);
+  mocks.getTimeZone.mockResolvedValue("Europe/Stockholm");
 });
 afterEach(cleanup);
 
 describe("ApplicationDetailPage", () => {
   it("renders the hero, chips, details and safe posting link", async () => {
     mocks.get.mockResolvedValue(detail);
+    mocks.listNotes.mockResolvedValue([{ id: "note-1", applicationId: id, note: "Discussed salary", notedAt: "2026-11-20T10:20:00.000Z" }]);
     render(await ApplicationDetailPage({ params: Promise.resolve({ id }) }));
     expect(screen.getByRole("heading", { name: "Application details" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Frontend Engineer" })).toBeTruthy();
     expect(screen.getAllByText("Remote").length).toBe(2);
     expect(screen.getByText("React")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Conversation notes" })).toBeTruthy();
+    expect(screen.getByText("Discussed salary")).toBeTruthy();
+    expect(mocks.listNotes).toHaveBeenCalledWith(id);
+    expect(mocks.getTimeZone).toHaveBeenCalledWith();
     expect(screen.getAllByText("—").length).toBe(2);
     expect(screen.getByRole("link", { name: /open job posting/i }).getAttribute("href")).toBe(detail.posting_url);
   });

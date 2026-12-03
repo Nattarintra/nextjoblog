@@ -30,10 +30,17 @@ function hasValidAuthSessionCookie(
     .sort((left, right) => left.name.localeCompare(right.name, undefined, { numeric: true }));
   const rawValue = directCookie?.value ?? chunkCookies.map(({ value }) => value).join("");
 
-  if (!rawValue.startsWith("base64-")) return false;
+  let decodedValue: string;
+  try {
+    decodedValue = decodeURIComponent(rawValue);
+  } catch {
+    return false;
+  }
+
+  if (!decodedValue.startsWith("base64-")) return false;
 
   try {
-    const base64 = rawValue
+    const base64 = decodedValue
       .slice("base64-".length)
       .replaceAll("-", "+")
       .replaceAll("_", "/");

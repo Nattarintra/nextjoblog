@@ -7,14 +7,23 @@ import { APPLICATION_EVENTS, logApplicationEvent } from "@/lib/applications/log"
 import { logApplication } from "@/lib/applications/log-application";
 import { readApplicationFormData } from "@/lib/applications/form-data";
 import { applicationDetailPath } from "@/lib/applications/paths";
-import { createApplicationContactWriter, createApplicationWriter } from "@/lib/applications/repository";
+import {
+  createApplicationContactWriter,
+  createApplicationVisibilityReader,
+  createApplicationWriter,
+  createConversationNoteWriter,
+  createProfileTimeZoneReader,
+} from "@/lib/applications/repository";
+import { createSaveConversationNoteAction } from "@/lib/applications/save-conversation-note-action";
 import { createSaveRecruiterContactAction } from "@/lib/applications/save-recruiter-contact-action";
 import type {
   ApplicationFormState,
+  ConversationNoteFormState,
   RecruiterContactFormState,
 } from "@/lib/applications/types";
 import { requireSession } from "@/lib/auth/require-session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getUserTimeZone } from "@/lib/applications/time-zone";
 
 export async function logApplicationAction(
   _previousState: ApplicationFormState,
@@ -53,6 +62,21 @@ export async function saveRecruiterContactAction(
   return createSaveRecruiterContactAction({
     requireSession,
     createWriter: async () => createApplicationContactWriter(await createServerSupabaseClient()),
+    log: logApplicationEvent,
+    revalidate: revalidatePath,
+  })(previousState, formData);
+}
+
+export async function saveConversationNoteAction(
+  previousState: ConversationNoteFormState,
+  formData: FormData,
+): Promise<ConversationNoteFormState> {
+  return createSaveConversationNoteAction({
+    requireSession,
+    createVisibilityReader: async () => createApplicationVisibilityReader(await createServerSupabaseClient()),
+    createWriter: async () => createConversationNoteWriter(await createServerSupabaseClient()),
+    getTimeZone: async (userId) => getUserTimeZone(createProfileTimeZoneReader(await createServerSupabaseClient(), userId)),
+    now: () => new Date(),
     log: logApplicationEvent,
     revalidate: revalidatePath,
   })(previousState, formData);

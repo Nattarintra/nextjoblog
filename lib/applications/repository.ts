@@ -6,6 +6,9 @@ import type {
   ApplicationContactWriter,
   ApplicationReader,
   ApplicationWriter,
+  ApplicationVisibilityReader,
+  ConversationNoteReader,
+  ConversationNoteWriter,
 } from "@/lib/applications/ports";
 import type { ProfileTimeZoneReader } from "@/lib/applications/time-zone";
 import { isUuid } from "@/lib/applications/uuid";
@@ -16,6 +19,7 @@ import {
   type ApplicationSummary,
   type InsertOutcome,
   type NewApplicationRecord,
+  type ConversationNote,
 } from "@/lib/applications/types";
 
 const APPLICATIONS_TABLE = "applications";
@@ -27,6 +31,7 @@ const LIST_COLUMNS = ["id", CONTENT_COLUMNS, "status"].join(", ");
 const IDEMPOTENCY_COLUMNS = [...FIELD_NAMES, ...OPTIONAL_FIELD_NAMES] as const;
 const DETAIL_COLUMNS = ["id", ...IDEMPOTENCY_COLUMNS, "recruiter_name", "recruiter_contact", "status"].join(", ");
 const RECRUITER_COLUMNS = "recruiter_name, recruiter_contact";
+const CONVERSATION_NOTE_COLUMNS = "id, application_id, user_id, note, noted_at";
 
 /** Carries only the provider error code, so messages can never leak to callers or logs. */
 export class ApplicationRepositoryError extends Error {
@@ -125,6 +130,69 @@ export function createApplicationDetailReader(client: SupabaseClient): Applicati
         .maybeSingle<ApplicationDetail>();
       if (error) throw new ApplicationRepositoryError(error.code);
       return data ?? null;
+    },
+  };
+}
+
+function toConversationNote(row: {
+  id: string;
+  application_id: string;
+  note: string;
+  noted_at: string;
+}): ConversationNote {
+  return {
+    id: row.id,
+    applicationId: row.application_id,
+    note: row.note,
+    notedAt: row.noted_at,
+  };
+}
+
+export function createConversationNoteReader(client: SupabaseClient): ConversationNoteReader {
+  return {
+    async list(applicationId) {
+      const { data, error } = await client
+        .from("conversation_notes")
+        .select(CONVERSATION_NOTE_COLUMNS)
+        .eq("application_id", applicationId)
+        .order("noted_at", { ascending: false })
+        .order("id", { ascending: false })
+        .returns<Array<{ id: string; application_id: string; note: string; noted_at: string }>>();
+      if (error) throw new ApplicationRepositoryError(error.code);
+      return (data ?? []).map(toConversationNote);
+    },
+  };
+}
+
+export function createApplicationVisibilityReader(client: SupabaseClient): ApplicationVisibilityReader {
+  return {
+    async isVisible(applicationId) {
+      const { data, error } = await client
+        .from(APPLICATIONS_TABLE)
+        .select("id")
+        .eq("id", applicationId)
+        .maybeSingle<{ id: string }>();
+      if (error) throw new ApplicationRepositoryError(error.code);
+      return Boolean(data);
+    },
+  };
+}
+
+export function createConversationNoteWriter(client: SupabaseClient): ConversationNoteWriter {
+  return {
+    async insert(input) {
+      const { data, error } = await client
+        .from("conversation_notes")
+        .insert({
+          application_id: input.applicationId,
+          user_id: input.userId,
+          note: input.note,
+          noted_at: input.notedAt,
+        })
+        .select(CONVERSATION_NOTE_COLUMNS)
+        .maybeSingle<{ id: string; application_id: string; note: string; noted_at: string }>();
+      if (error || !data) throw new ApplicationRepositoryError(error?.code);
+      return toConversationNote(data);
     },
   };
 }
