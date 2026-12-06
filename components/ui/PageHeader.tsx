@@ -14,7 +14,7 @@ type PageHeaderProps = {
 
 export function PageHeader({ title, subtitle, backHref, actions }: PageHeaderProps) {
   return (
-    <header className="flex flex-none items-center gap-2.5 border-b border-border bg-paper px-4 py-3.5 text-ink">
+    <header className="sticky top-0 z-10 flex flex-none items-center gap-2.5 border-b border-border bg-paper px-4 py-3.5 text-ink">
       {backHref && (
         <ButtonLink
           href={backHref}

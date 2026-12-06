@@ -32,9 +32,26 @@ describe("ApplicationForm", () => {
     expect(screen.getByRole("button", { name: /applied date/i }).textContent).toContain("19 Nov 2026");
   });
 
+  it("disables the header actions until the form changes", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    expect(screen.getByRole("button", { name: APPLICATION_MESSAGES.save })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("link", { name: /cancel/i }).getAttribute("aria-disabled")).toBe("true");
+
+    await user.type(screen.getByRole("textbox", { name: /^title/i }), "Frontend Engineer");
+
+    expect(screen.getByRole("button", { name: APPLICATION_MESSAGES.save })).toHaveProperty("disabled", false);
+    expect(screen.getByRole("link", { name: /cancel/i }).getAttribute("aria-disabled")).toBeNull();
+  });
+
   it("shows a message per missing field, an error summary and focuses the first invalid field", async () => {
+    const user = userEvent.setup();
     const submit = renderForm();
-    await userEvent.setup().click(screen.getByRole("button", { name: APPLICATION_MESSAGES.save }));
+    const title = screen.getByRole("textbox", { name: /^title/i });
+    await user.type(title, "Frontend Engineer");
+    await user.clear(title);
+    await user.click(screen.getByRole("button", { name: APPLICATION_MESSAGES.save }));
 
     // Inputs remount per submission, so query again after the submit.
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: /^title/i })));
