@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { ErrorSummary } from "@/components/ui/ErrorSummary";
 import { fieldId } from "@/components/ui/field-ids";
@@ -25,21 +27,39 @@ type ApplicationFormProps = {
 };
 
 export function ApplicationForm({ today, clientId, initialValues, submit = logApplicationAction }: ApplicationFormProps) {
+  const [hasChanges, setHasChanges] = useState(false);
   const { values, errors, saveFailed, formAction, pending, submission } = useApplicationForm(submit, initialValues);
   const summaryItems = orderedErrors(errors).map(({ field, message }) => ({ fieldId: fieldId(field), message }));
+  const canSubmit = hasChanges && !pending;
 
   return (
-    <form action={formAction} noValidate aria-label={APPLICATION_PAGE_MESSAGES.newTitle} className="flex min-h-0 flex-1 flex-col">
+    <form
+      action={formAction}
+      noValidate
+      aria-label={APPLICATION_PAGE_MESSAGES.newTitle}
+      className="flex min-h-0 flex-1 flex-col"
+      onChange={() => setHasChanges(true)}
+    >
       <PageHeader
         title={APPLICATION_PAGE_MESSAGES.newTitle}
         subtitle={APPLICATION_PAGE_MESSAGES.newSubtitle}
         backHref={APPLICATIONS_PATH}
         actions={
           <>
-            <ButtonLink href={APPLICATIONS_PATH} variant="secondary" size="sm" className="max-md:hidden">
+            <ButtonLink
+              href={APPLICATIONS_PATH}
+              variant="secondary"
+              size="sm"
+              aria-disabled={!canSubmit || undefined}
+              tabIndex={canSubmit ? undefined : -1}
+              onClick={(event) => {
+                if (!canSubmit) event.preventDefault();
+              }}
+              className={`${!canSubmit ? "pointer-events-none opacity-50" : ""} max-md:hidden`}
+            >
               {APPLICATION_PAGE_MESSAGES.cancel}
             </ButtonLink>
-            <Button type="submit" size="sm" pending={pending}>
+            <Button type="submit" size="sm" pending={pending} disabled={!hasChanges}>
               {APPLICATION_MESSAGES.save}
             </Button>
           </>
