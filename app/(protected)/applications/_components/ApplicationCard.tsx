@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 import { Card } from "@/components/ui/Card";
@@ -8,25 +8,40 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { moveApplicationStatusAction } from "@/app/actions/applications";
 import { applicationDetailPath } from "@/lib/applications/paths";
 import { withStatusTransitionFailureRecovery } from "@/lib/applications/client-submit";
-import type { ApplicationSummary } from "@/lib/applications/types";
+import type { ApplicationStatus, ApplicationSummary } from "@/lib/applications/types";
 
 import { ApplicationStatusMenu } from "./ApplicationStatusMenu";
 
 const submitStatusTransition = withStatusTransitionFailureRecovery(moveApplicationStatusAction);
 
-export function ApplicationCard({ application }: { application: ApplicationSummary }) {
+export function ApplicationCard({
+  application,
+  onStatusChange,
+}: {
+  application: ApplicationSummary;
+  onStatusChange: (applicationId: string, status: ApplicationStatus) => void;
+}) {
   const [state, formAction, pending] = useActionState(submitStatusTransition, undefined);
   const router = useRouter();
+  const submittedStatus = useRef<ApplicationStatus | undefined>(undefined);
   const { id, title, company, location, status } = application;
 
   useEffect(() => {
-    if (state?.status === "success") router.refresh();
-  }, [router, state?.status]);
+    if (state?.status !== "success" || !submittedStatus.current) return;
+    onStatusChange(id, submittedStatus.current);
+    router.refresh();
+  }, [id, onStatusChange, router, state?.status]);
 
   return (
     <form
       action={formAction}
       data-status-form={id}
+      onSubmit={(event) => {
+        const submitter = event.nativeEvent.submitter;
+        if (submitter instanceof HTMLButtonElement && submitter.name === "status") {
+          submittedStatus.current = submitter.value as ApplicationStatus;
+        }
+      }}
       onDragStart={(event) => {
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("text/plain", id);

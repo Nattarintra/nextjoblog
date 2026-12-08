@@ -2,10 +2,17 @@
 
 import { STATUS_DISPLAY } from "@/lib/applications/status";
 import type { ApplicationColumn as ApplicationColumnModel } from "@/lib/applications/kanban";
+import type { ApplicationStatus } from "@/lib/applications/types";
 
 import { ApplicationCard } from "./ApplicationCard";
 
-export function ApplicationColumn({ column }: { column: ApplicationColumnModel }) {
+export function ApplicationColumn({
+  column,
+  onStatusChange,
+}: {
+  column: ApplicationColumnModel;
+  onStatusChange: (applicationId: string, status: ApplicationStatus) => void;
+}) {
   function handleDrop(event: React.DragEvent<HTMLDivElement>) {
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
@@ -31,7 +38,9 @@ export function ApplicationColumn({ column }: { column: ApplicationColumnModel }
         </span>
       </div>
       <div className="flex min-h-40 flex-1 flex-col gap-2" aria-live="polite">
-        {column.applications.map((application) => <ApplicationCard key={application.id} application={application} />)}
+        {column.applications.map((application) => (
+          <ApplicationCard key={application.id} application={application} onStatusChange={onStatusChange} />
+        ))}
         {column.applications.length === 0 && <p className="px-1.5 py-5 text-center text-xs text-text-3">No applications</p>}
       </div>
     </section>

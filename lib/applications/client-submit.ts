@@ -36,8 +36,7 @@ export function withStatusTransitionFailureRecovery(submit: StatusTransitionSubm
   return async (previousState, formData) => {
     try {
       return await submit(previousState, formData);
-    } catch (error) {
-      unstable_rethrow(error);
+    } catch {
       return { status: "error", values: readStatusTransitionInput(formData) };
     }
   };

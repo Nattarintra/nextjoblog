@@ -6,7 +6,7 @@ export type ApplicationView = "list" | "board";
 
 export function ApplicationViewSwitch({ currentView }: { currentView: ApplicationView }) {
   return (
-    <nav aria-label="Application view" className="inline-flex rounded-[10px] border border-border bg-subtle p-1 text-sm font-semibold">
+    <div role="group" aria-label="Application view" className="inline-flex rounded-[10px] border border-border bg-subtle p-1 text-sm font-semibold">
       {(["list", "board"] as const).map((view) => (
         <Link
           key={view}
@@ -20,6 +20,6 @@ export function ApplicationViewSwitch({ currentView }: { currentView: Applicatio
           {view}
         </Link>
       ))}
-    </nav>
+    </div>
   );
 }
