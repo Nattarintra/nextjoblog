@@ -8,7 +8,7 @@ topic: "Research Story 1.7 — Record rejection reason and feedback"
 tags: [research, codebase, applications, rejection-feedback, status-history, supabase, testing, accessibility]
 status: complete
 last_updated: 2026-12-06
-last_updated_by: Codex
+last_updated_by: Natta
 last_updated_note: "Added follow-up research resolving status-history ownership, repeated and legacy rejection behavior, deterministic ordering, and feedback timestamp semantics."
 ---
 
@@ -184,7 +184,7 @@ Do not fold rejection feedback into `JobDetailsCard` or `ConversationNotesCard`.
 - `vitest.config.mts:5-33` — test discovery and coverage thresholds.
 - `node_modules/next/dist/docs/01-app/01-getting-started/02-project-structure.md:53-100,221-303` — current Next.js project structure guidance.
 
-## Open Questions
+## Initial Open Questions (Resolved Below)
 
 1. F2-S1 must define and implement the status-history transition contract before Story 1.7 can reliably derive the rejected round. Decide whether the history reader returns all rows or the transition boundary returns the prior status.
 2. Define behavior for repeated rejection cycles and legacy applications whose history contains only a backfilled current-status row.
@@ -203,14 +203,14 @@ The recommended boundary is an owner-scoped full-history reader owned by F2-S1:
 
 ```ts
 type StatusHistoryEntry = {
-  id: string;
-  status: ApplicationStatus;
-  changedAt: string;
-};
+  id: string
+  status: ApplicationStatus
+  changedAt: string
+}
 
 type ApplicationStatusHistoryReader = {
-  listForApplication(applicationId: string): Promise<StatusHistoryEntry[]>;
-};
+  listForApplication(applicationId: string): Promise<StatusHistoryEntry[]>
+}
 ```
 
 Story 1.7 should not depend only on a transient transition snapshot. A full persisted history is required after reload and when an application has moved away from `rejected`, while the reason remains retained (`supabase/docs/nextjoblog-mvp-screens.html:4077`, `supabase/docs/nextjoblog-supabase-schema-en.md:124-128`). F2-S1 may expose `previousStatus` as an optimization, but it should remain derivable from the durable history.
@@ -275,15 +275,13 @@ The migration must be copied byte-for-byte to `supabase-test/supabase/migrations
 
 ### Resolved implementation decisions
 
-- F2-S1 owns status transition persistence and an owner-scoped chronological history reader.
-- Story 1.7 owns pure previous-round derivation and presentation.
-- The previous round is the row immediately before the latest relevant rejected transition; unknown legacy history is represented as `null`, never guessed as Applied.
-- Use `(changed_at, id)` ordering now; add a monotonic sequence later if exact insertion ordering becomes a product requirement.
-- Add `rejection_reason_added_at` if the design’s Added metadata is required. Do not substitute `created_at`, `updated_at`, or `status_history.changed_at`.
-- A single `rejection_reason` supports one retained application-level reason. Per-cycle feedback requires a future rejection-events model.
+- F2-S1 owns atomic status-transition persistence and the owner-scoped full-history reader.
+- The shared reader returns `id`, `status`, `changedAt`, and database-generated `transitionOrder`, ordered ascending by `transitionOrder`.
+- Story 1.7 owns pure previous-round derivation and presentation. It selects the latest rejected transition and uses the nearest preceding non-rejected status; missing or legacy predecessors produce `null` rather than an inferred status.
+- Repeated rejection cycles use the latest rejected transition. The existing single `rejection_reason` remains one retained application-level reason; per-cycle feedback requires a future rejection-events model.
+- Story 1.7 does not add `rejection_reason_added_at` or an “Added” timestamp. The design metadata is deferred because the current schema has no reliable feedback-entry timestamp.
+- The F2-S1 monotonic `transition_order` field replaces `(changed_at, id)` as the canonical ordering contract and must be available before Story 1.7’s history-dependent implementation and E2E checks begin.
 
-## Open Questions After Follow-up
+## Planning Status
 
-1. Confirm with the product owner whether Story 1.7 should include the additive `rejection_reason_added_at` migration, or defer the design’s Added metadata until a later refinement.
-2. Confirm whether the product wants one application-level retained reason or a separate reason for each repeated rejection cycle. The current story/schema support only the former.
-3. F2-S1 still needs to choose between `(changed_at, id)` ordering and a monotonic transition sequence, and must enforce atomic status/history writes before Story 1.7 implementation.
+None. The decisions above are recorded in the Story 1.7 plan and brief. The only implementation gate is delivery of F2-S1’s reader and approved transition-fixture boundary.

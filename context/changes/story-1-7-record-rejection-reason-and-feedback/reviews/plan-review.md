@@ -4,7 +4,7 @@
 
 **Plan**: `context/changes/story-1-7-record-rejection-reason-and-feedback/plan.md`  
 **Mode**: Deep  
-**Date**: 2026-12-06  
+**Date**: 2026-12-08
 **Final verdict**: SOUND — all findings triaged
 
 ## Verdicts
@@ -22,6 +22,7 @@
 - 9/9 concrete paths verified.
 - Key symbols verified: `ApplicationDetail`, `DETAIL_COLUMNS`, and `createApplicationDetailReader`.
 - Brief, research, change, and plan are synchronized.
+- Research follow-up questions are explicitly resolved; no planning questions remain beyond the F2-S1 implementation gate.
 - Progress section is structurally valid.
 
 ## Findings and Triage

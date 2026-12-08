@@ -55,7 +55,7 @@ Make status transitions durable and safe at the database boundary, then expose f
 
 **Intent**: Add the monotonic history ordering field, record later status changes through a database-owned update trigger, and document the transition/history invariants. Keep production and test migrations byte-equivalent.
 
-**Contract**: The update trigger inserts one row only when `OLD.status IS DISTINCT FROM NEW.status`; it copies `application_id` and `user_id` from the application row, uses the new status, and preserves the initial insert trigger’s exactly-once behavior. Same-status updates write no row. Existing history and rejection data are preserved.
+**Contract**: Add a bigint `transition_order` backed by a dedicated sequence. Backfill existing rows deterministically by `(application_id, changed_at, id)` only to provide stable legacy ordering, then set the sequence above the backfill maximum and enforce a non-null `nextval` default for new rows. Legacy rows remain explicitly non-semantic for prior-round derivation. Add an index on `(application_id, transition_order)`. The update trigger inserts one row only when `OLD.status IS DISTINCT FROM NEW.status`; it copies `application_id` and `user_id` from the application row, uses the new status, and preserves the initial insert trigger’s exactly-once behavior. Same-status updates write no row. Existing history and rejection data are preserved.
 
 #### 2. History RLS hardening and database tests
 
@@ -63,7 +63,7 @@ Make status transitions durable and safe at the database boundary, then expose f
 
 **Intent**: Keep owner reads, prevent client-owned history writes, and prove atomic transition behavior and legacy handling at the database boundary.
 
-**Contract**: Authenticated users can read only their own history. Direct client insert/update/delete of `status_history` is denied; the security-definer trigger remains able to write. Tests cover one row per real transition, no row for same status, owner isolation, forged-row rejection, initial trigger preservation, and mirrored migrations.
+**Contract**: Replace the existing permissive `status_history_owner` `FOR ALL` policy with an owner-scoped `SELECT` policy only, and revoke authenticated/anonymous `INSERT`, `UPDATE`, and `DELETE` table privileges. The security-definer trigger remains able to write. Authenticated users can read only their own history. Tests cover one row per real transition, no row for same status, owner isolation, forged-row rejection, direct update/delete denial, initial trigger preservation, and mirrored migrations.
 
 #### 3. Domain ports and repository readers/writer
 
@@ -74,7 +74,7 @@ Make status transitions durable and safe at the database boundary, then expose f
 **Contract**:
 
 ```text
-StatusTransitionWriter.updateStatus(applicationId, targetStatus):
+StatusTransitionWriter.updateStatus(applicationId, expectedStatus, targetStatus):
   Promise<{ status: ApplicationStatus } | null>
 
 StatusHistoryReader.list(applicationId): Promise<StatusHistoryEntry[]>
@@ -87,7 +87,7 @@ StatusHistoryEntry = {
 }
 ```
 
-The writer updates only the owner-visible application row and returns `null` for inaccessible IDs. The reader selects only the history fields needed by consumers and orders ascending by `transition_order`.
+The writer updates only the owner-visible application row, filters by both `id` and `status = expectedStatus`, and returns `null` for inaccessible or stale IDs. A same-status request is an idempotent no-op under the same conditional boundary. The reader selects only the history fields needed by consumers and orders ascending by `transition_order`; legacy rows have stable numeric ordering but are marked non-semantic by the derivation rules.
 
 ### Success Criteria:
 
@@ -116,7 +116,7 @@ Create the testable application-layer mutation flow and expose it through the ex
 
 **Intent**: Validate UUID and canonical target status, preserve safe failure state, invoke the focused writer, log provider failures safely, and revalidate the applications and detail paths after success.
 
-**Contract**: The service accepts only `applicationId`, authenticated session identity, and target status. It never accepts `user_id` or history fields from the form. A same-status move returns a successful no-op or equivalent safe result without changing history; an inaccessible/stale target returns a safe failure.
+**Contract**: The service accepts `applicationId`, `expectedStatus`, authenticated session identity, and target status. It never accepts `user_id` or history fields from the form. The board posts the card’s currently rendered status as `expectedStatus`; the conditional writer rejects the request if the application changed since render. A same-status move returns a successful no-op without changing history; an inaccessible/stale target returns a safe failure.
 
 #### 2. Production Server Action wiring
 
@@ -124,7 +124,7 @@ Create the testable application-layer mutation flow and expose it through the ex
 
 **Intent**: Follow the recruiter-contact action factory pattern so authentication, malformed input, dependency injection, logging, and revalidation are independently testable.
 
-**Contract**: The exported action reads `application_id` and `status` from form data, calls `requireSession`, constructs the session-bound writer, and returns a typed pending/error/success state without leaking provider details.
+**Contract**: The exported action reads `application_id`, `expected_status`, and target `status` from form data, calls `requireSession`, constructs the session-bound writer, and returns a typed pending/error/success state without leaking provider details. The posted expected status is validated as canonical input and is used only as the conditional-write guard.
 
 ### Success Criteria:
 

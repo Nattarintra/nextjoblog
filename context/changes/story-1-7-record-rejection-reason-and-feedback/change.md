@@ -54,9 +54,9 @@ Split from F1-S2. This is the final outcome of an application, unlike the in-pro
 - Showing analysis of rejection reasons on the Dashboard — this story only stores the data ready for analysis; an analysis view needs a new story in Feature 5 if wanted
 - In-progress feedback that isn't a rejection (e.g. feedback after a first-round interview) → use conversation notes in Story 1.6
 
-## Open Questions
+## Decisions
 
 - ~~Keep or delete the reason when the status moves away from "Rejected"?~~ **Decided (Natta, 16 Nov 2026):** keep it for analysis
-- The reason input shows only when the status is "Rejected" _(AI inferred from "if rejected, keep the reason" — can be reconfirmed)_ Yes.
+- The reason input shows only when the status is "Rejected". **Decided:** confirmed by the plan; saved feedback remains readable after the status changes away from "Rejected".
 
 ---

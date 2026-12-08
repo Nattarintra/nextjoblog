@@ -1,6 +1,6 @@
 ---
 date: 2026-12-06T23:38:10+01:00
-researcher: Codex
+researcher: Natta
 git_commit: 21ed89b43f4e93800f6278be11d2f1312f1ae57c
 branch: story-1-7-record-rejection-reason-and-feedback
 repository: nextjoblog
@@ -8,13 +8,13 @@ topic: "Research F2-S1 — Move application status via Kanban board"
 tags: [research, codebase, applications, kanban, status-history, supabase, rls, testing]
 status: complete
 last_updated: 2026-12-06
-last_updated_by: Codex
+last_updated_by: Natta
 ---
 
 # Research: F2-S1 — Move application status via Kanban board
 
 **Date**: 2026-12-06T23:38:10+01:00  
-**Researcher**: Codex  
+**Researcher**: Natta  
 **Git Commit**: `21ed89b43f4e93800f6278be11d2f1312f1ae57c`  
 **Branch**: `story-1-7-record-rejection-reason-and-feedback`  
 **Repository**: `nextjoblog`
@@ -82,7 +82,7 @@ StatusHistoryEntry = {
 
 The reader must return all owner-visible rows for one application in ascending canonical transition order. Story 1.7 can then find the latest rejected transition and inspect its immediate predecessor without inferring from current status or `created_at`.
 
-The current `(application_id, changed_at)` index is insufficient to establish semantic order when timestamps tie. A database-generated monotonic sequence or equivalent transition-order field is required for reliable repeated/rejection-cycle behavior. Equal-time legacy rows without such metadata must be treated as ambiguous rather than guessed.
+The current `(application_id, changed_at)` index is insufficient to establish semantic order when timestamps tie. The planned database-generated monotonic sequence provides canonical order for new transitions; deterministically backfilled legacy rows provide stable storage order but must not be treated as proof of a historical predecessor.
 
 ### Testing and E2E infrastructure
 
@@ -121,9 +121,13 @@ The current `(application_id, changed_at)` index is insufficient to establish se
 - `supabase/docs/nextjoblog-mvp-screens.html:4069-4085` — story/design development notes.
 - `.github/workflows/playwright.yml:81-95` — database, migration, and E2E CI sequence.
 
-## Open Questions
+## Resolved Questions
 
-1. Should the board expose all eleven canonical statuses, or only the seven columns shown in the design? This affects the board model, responsive width, and whether `preparing`, `reference_check`, and `withdrawn` are hidden or grouped.
-2. Should transition order be a new monotonic database-generated column, or should the story explicitly accept unknown ordering for equal-time legacy rows?
-3. Should same-status moves be silently ignored, or should the UI report them as a no-op? The database contract should produce no history row either way.
-4. Should the board’s primary interaction be native HTML drag/drop with a menu fallback, or should the menu be the canonical mutation control with drag/drop as progressive enhancement?
+1. **Board columns:** expose all eleven canonical statuses in domain order. The design’s seven-column mockup is treated as a visual snapshot; hiding or grouping canonical statuses would allow unsupported or invisible destinations. Use a horizontally scrollable board.
+2. **Transition order:** add a bigint `transition_order` backed by a dedicated sequence, deterministically backfill existing rows for stable storage order, then use the sequence default for new rows and index `(application_id, transition_order)`. Legacy rows remain readable but their predecessor semantics are unknown; Story 1.7 must not infer a prior round from them.
+3. **Same-status moves:** treat them as successful no-ops from the user’s perspective and write no history row. The UI may provide brief feedback, but it must not report a transition or create duplicate history.
+4. **Primary interaction:** make the accessible status menu the canonical mutation path. Native drag/drop is a progressive enhancement that calls the same Server Action and is never required for keyboard or assistive-technology users.
+
+5. **Stale writes and RLS:** require the rendered `expectedStatus` in the transition request and update only when `id` and current status match. Replace the existing `FOR ALL` history policy with `SELECT`-only ownership and revoke direct client history writes; the security-definer trigger is the sole write path.
+
+These decisions are reflected in `plan.md` and `plan-brief.md`; no open planning questions remain for F2-S1.

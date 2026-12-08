@@ -39,7 +39,7 @@ Before Phase 2 detail-page integration begins, F2-S1 must expose an owner-scoped
 
 ```text
 StatusHistoryReader.list(applicationId): Promise<StatusHistoryEntry[]>
-StatusHistoryEntry = { id: string; status: ApplicationStatus; changedAt: string }
+StatusHistoryEntry = { id: string; status: ApplicationStatus; changedAt: string; transitionOrder: number }
 ```
 
 The reader returns the complete history for the application, ordered ascending by the F2-S1 database-generated `transitionOrder`, and relies on the session-bound Supabase client/RLS for ownership. F2-S1 remains responsible for writing transition rows and providing the approved transition/E2E fixture boundary. If the reader or fixture boundary is not available, Phase 2.3 and the prior-round acceptance/E2E checks remain blocked; this story must not infer a round from the current status or `created_at`.

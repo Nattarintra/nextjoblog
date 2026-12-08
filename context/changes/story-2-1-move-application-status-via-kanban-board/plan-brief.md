@@ -25,6 +25,7 @@ The Applications page offers List and Board views. The Board exposes all 11 cano
 | History ownership | Database trigger on status update | Keeps status and history atomic across Server Actions and other database paths. | Research |
 | Transition ordering | Database-generated monotonic `transition_order` | Makes equal-timestamp history semantically orderable for Story 1.7. | Research |
 | Same-status move | No-op with no history row | A history row represents a real transition, not a repeated save. | Research |
+| Stale-write guard | Conditional `expectedStatus` match | Prevents an old board card from overwriting a newer status transition. | Plan |
 
 ## Scope
 
@@ -35,6 +36,7 @@ The Applications page offers List and Board views. The Board exposes all 11 cano
 - Accessible target-status menu and drag/drop enhancement.
 - Atomic status updates and database-owned history insertion.
 - Monotonic history ordering, owner-scoped reader, RLS hardening, SQL/unit/component/E2E tests.
+- Conditional status writes using the card’s rendered `expectedStatus`.
 
 **Out of scope:**
 
