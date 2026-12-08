@@ -1,10 +1,12 @@
 import type {
   ApplicationDetail,
+  ApplicationStatus,
   ApplicationSummary,
   ConversationNote,
   InsertOutcome,
   NewApplicationRecord,
   RecruiterContact,
+  StatusHistoryEntry,
 } from "@/lib/applications/types";
 
 /** Write side of persistence (ISP: callers that only save never see `list`). */
@@ -15,6 +17,20 @@ export interface ApplicationWriter {
 /** Focused mutation capability for recruiter fields (ISP). */
 export interface ApplicationContactWriter {
   updateRecruiterContact(applicationId: string, contact: RecruiterContact): Promise<RecruiterContact | null>;
+}
+
+/** Focused mutation capability for conditional application status transitions. */
+export interface StatusTransitionWriter {
+  updateStatus(
+    applicationId: string,
+    expectedStatus: ApplicationStatus,
+    targetStatus: ApplicationStatus,
+  ): Promise<{ status: ApplicationStatus } | null>;
+}
+
+/** Owner-scoped status history ordered by database-generated transition order. */
+export interface StatusHistoryReader {
+  list(applicationId: string): Promise<StatusHistoryEntry[]>;
 }
 
 /** Read side of persistence, scoped to the signed-in user by the implementation. */

@@ -1,13 +1,47 @@
 import { unstable_rethrow } from "next/navigation";
 
 import { readApplicationFormData } from "@/lib/applications/form-data";
-import type { ApplicationFormState, ApplicationFormValues } from "@/lib/applications/types";
+import type {
+  ApplicationFormState,
+  ApplicationFormValues,
+  StatusTransitionFormState,
+  StatusTransitionInput,
+} from "@/lib/applications/types";
 import { validateApplicationInput } from "@/lib/applications/validation";
 
 export type ApplicationSubmit = (
   previousState: ApplicationFormState,
   formData: FormData,
 ) => Promise<ApplicationFormState>;
+
+export type StatusTransitionSubmit = (
+  previousState: StatusTransitionFormState,
+  formData: FormData,
+) => Promise<StatusTransitionFormState>;
+
+function readStatusTransitionInput(formData: FormData): StatusTransitionInput {
+  const read = (field: string) => {
+    const value = formData.get(field);
+    return typeof value === "string" ? value : "";
+  };
+  return {
+    applicationId: read("application_id"),
+    expectedStatus: read("expected_status"),
+    targetStatus: read("status"),
+  };
+}
+
+/** Keeps board cards in their source column when a Server Action request drops. */
+export function withStatusTransitionFailureRecovery(submit: StatusTransitionSubmit): StatusTransitionSubmit {
+  return async (previousState, formData) => {
+    try {
+      return await submit(previousState, formData);
+    } catch (error) {
+      unstable_rethrow(error);
+      return { status: "error", values: readStatusTransitionInput(formData) };
+    }
+  };
+}
 
 /** Validates in the browser with the server's own rules; only valid input reaches `submit`. */
 export function withClientValidation(submit: ApplicationSubmit): ApplicationSubmit {

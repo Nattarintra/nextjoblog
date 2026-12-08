@@ -1,6 +1,6 @@
 begin;
 
-select plan(28);
+select plan(35);
 
 -- Two users; the profile trigger creates their profiles.
 insert into auth.users (id, instance_id, aud, role, email)
@@ -72,6 +72,55 @@ select ok(
   'history row copies user, status and timestamp'
 );
 
+update public.applications
+set status = 'recruiter_contacted'
+where id = '11111111-1111-1111-1111-111111111111';
+select is(
+  (select status::text from public.applications where id = '11111111-1111-1111-1111-111111111111'),
+  'recruiter_contacted',
+  'owner can move an application to a new status'
+);
+select is(
+  (select count(*)::integer from public.status_history
+    where application_id = '11111111-1111-1111-1111-111111111111'),
+  2,
+  'a real status transition adds exactly one history row'
+);
+select is(
+  (select array_agg(status::text order by transition_order)::text from public.status_history
+    where application_id = '11111111-1111-1111-1111-111111111111'),
+  '{applied,recruiter_contacted}',
+  'history is ordered by transition_order'
+);
+update public.applications
+set status = 'recruiter_contacted'
+where id = '11111111-1111-1111-1111-111111111111';
+select is(
+  (select count(*)::integer from public.status_history
+    where application_id = '11111111-1111-1111-1111-111111111111'),
+  2,
+  'a same-status update does not add history'
+);
+select throws_ok(
+  $$insert into public.status_history (application_id, user_id, status)
+    values ('11111111-1111-1111-1111-111111111111',
+            'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'rejected')$$,
+  '42501', null,
+  'clients cannot forge status history rows'
+);
+select throws_ok(
+  $$update public.status_history set status = 'rejected'
+    where application_id = '11111111-1111-1111-1111-111111111111'$$,
+  '42501', null,
+  'clients cannot update status history rows'
+);
+select throws_ok(
+  $$delete from public.status_history
+    where application_id = '11111111-1111-1111-1111-111111111111'$$,
+  '42501', null,
+  'clients cannot delete status history rows'
+);
+
 select throws_ok(
   $$insert into public.applications (user_id, title, company, applied_date, location, posting_url)
     values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Sneaky', 'Acme', '2026-11-19', 'Oslo', 'https://example.com')$$,
@@ -91,7 +140,7 @@ select throws_ok(
 select is(
   (select count(*)::integer from public.status_history
     where application_id = '11111111-1111-1111-1111-111111111111'),
-  1,
+  2,
   'rejected duplicate adds no second history row'
 );
 

@@ -19,7 +19,10 @@ vi.mock("@/lib/applications/log", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/applications/log")>()),
   logApplicationEvent: mocks.logApplicationEvent,
 }));
-vi.mock("@/app/actions/applications", () => ({ logApplicationAction: vi.fn() }));
+vi.mock("@/app/actions/applications", () => ({
+  logApplicationAction: vi.fn(),
+  moveApplicationStatusAction: vi.fn(),
+}));
 
 import ApplicationsPage from "@/app/(protected)/applications/page";
 import NewApplicationPage from "@/app/(protected)/applications/new/page";

@@ -9,6 +9,8 @@ import type {
   ApplicationVisibilityReader,
   ConversationNoteReader,
   ConversationNoteWriter,
+  StatusHistoryReader,
+  StatusTransitionWriter,
 } from "@/lib/applications/ports";
 import type { ProfileTimeZoneReader } from "@/lib/applications/time-zone";
 import { isUuid } from "@/lib/applications/uuid";
@@ -20,6 +22,7 @@ import {
   type InsertOutcome,
   type NewApplicationRecord,
   type ConversationNote,
+  type StatusHistoryEntry,
 } from "@/lib/applications/types";
 
 const APPLICATIONS_TABLE = "applications";
@@ -32,6 +35,7 @@ const IDEMPOTENCY_COLUMNS = [...FIELD_NAMES, ...OPTIONAL_FIELD_NAMES] as const;
 const DETAIL_COLUMNS = ["id", ...IDEMPOTENCY_COLUMNS, "recruiter_name", "recruiter_contact", "status"].join(", ");
 const RECRUITER_COLUMNS = "recruiter_name, recruiter_contact";
 const CONVERSATION_NOTE_COLUMNS = "id, application_id, user_id, note, noted_at";
+const STATUS_HISTORY_COLUMNS = "id, status, changed_at, transition_order";
 
 /** Carries only the provider error code, so messages can never leak to callers or logs. */
 export class ApplicationRepositoryError extends Error {
@@ -215,6 +219,47 @@ export function createApplicationContactWriter(client: SupabaseClient): Applicat
         recruiterName: data.recruiter_name,
         recruiterContact: data.recruiter_contact,
       };
+    },
+  };
+}
+
+export function createStatusTransitionWriter(client: SupabaseClient): StatusTransitionWriter {
+  return {
+    async updateStatus(applicationId, expectedStatus, targetStatus) {
+      const { data, error } = await client
+        .from(APPLICATIONS_TABLE)
+        .update({ status: targetStatus })
+        .eq("id", applicationId)
+        .eq("status", expectedStatus)
+        .select("status")
+        .maybeSingle<{ status: StatusHistoryEntry["status"] }>();
+      if (error) throw new ApplicationRepositoryError(error.code);
+      return data ?? null;
+    },
+  };
+}
+
+export function createStatusHistoryReader(client: SupabaseClient): StatusHistoryReader {
+  return {
+    async list(applicationId) {
+      const { data, error } = await client
+        .from("status_history")
+        .select(STATUS_HISTORY_COLUMNS)
+        .eq("application_id", applicationId)
+        .order("transition_order", { ascending: true })
+        .returns<Array<{
+          id: string;
+          status: StatusHistoryEntry["status"];
+          changed_at: string;
+          transition_order: number;
+        }>>();
+      if (error) throw new ApplicationRepositoryError(error.code);
+      return (data ?? []).map((row) => ({
+        id: row.id,
+        status: row.status,
+        changedAt: row.changed_at,
+        transitionOrder: row.transition_order,
+      }));
     },
   };
 }

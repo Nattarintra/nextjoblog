@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { withClientValidation } from "@/lib/applications/client-submit";
+import { withClientValidation, withStatusTransitionFailureRecovery } from "@/lib/applications/client-submit";
 import { firstInvalidField, initialFormValues, orderedErrors, resolveFormView } from "@/lib/applications/form-view";
 import { buildNewApplicationDefaults } from "@/lib/applications/new-application-defaults";
 import { DEFAULT_TIME_ZONE } from "@/lib/applications/limits";
@@ -73,6 +73,25 @@ describe("withClientValidation", () => {
     const redirectError = Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;push;/applications;307;" });
     const submit = vi.fn().mockRejectedValue(redirectError);
     await expect(withClientValidation(submit)(undefined, formDataOf(VALID))).rejects.toBe(redirectError);
+  });
+});
+
+describe("withStatusTransitionFailureRecovery", () => {
+  it("retains the submitted transition when the browser request drops", async () => {
+    const submit = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    const data = formDataOf({ application_id: "app-1", expected_status: "applied", status: "rejected" });
+
+    await expect(withStatusTransitionFailureRecovery(submit)(undefined, data)).resolves.toEqual({
+      status: "error",
+      values: { applicationId: "app-1", expectedStatus: "applied", targetStatus: "rejected" },
+    });
+  });
+
+  it("preserves successful status-action results", async () => {
+    const submit = vi.fn().mockResolvedValue({ status: "success" });
+    const data = formDataOf({ application_id: "app-1", expected_status: "applied", status: "rejected" });
+
+    await expect(withStatusTransitionFailureRecovery(submit)(undefined, data)).resolves.toEqual({ status: "success" });
   });
 });
 

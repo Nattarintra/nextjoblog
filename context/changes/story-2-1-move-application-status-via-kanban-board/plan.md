@@ -322,10 +322,10 @@ Add a forward-only migration copied byte-for-byte to `supabase-test`. Preserve a
 
 #### Automated
 
-- [ ] 4.1 Database tests and migration mirror verification pass.
-- [ ] 4.2 Vitest coverage passes configured global and application-domain thresholds.
+- [x] 4.1 Database tests and migration mirror verification pass.
+- [x] 4.2 Vitest coverage passes configured global and application-domain thresholds.
 - [ ] 4.3 CI-only Playwright and axe checks pass for board movement and isolation.
-- [ ] 4.4 Final typecheck and lint pass.
+- [x] 4.4 Final typecheck and lint pass.
 
 #### Manual
 

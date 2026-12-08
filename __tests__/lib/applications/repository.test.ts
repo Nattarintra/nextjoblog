@@ -8,6 +8,8 @@ import {
   createApplicationContactWriter,
   createApplicationReader,
   createApplicationWriter,
+  createStatusHistoryReader,
+  createStatusTransitionWriter,
   createConversationNoteReader,
   createConversationNoteWriter,
   createProfileTimeZoneReader,
@@ -220,6 +222,57 @@ describe("createApplicationContactWriter", () => {
       code: "42501",
       message: "Application repository operation failed",
     });
+  });
+});
+
+describe("status transition repositories", () => {
+  const applicationId = "11111111-1111-4111-8111-111111111111";
+
+  it("updates only an expected current status and returns the stored target", async () => {
+    const { client, calls } = fakeClient({ select: { data: { status: "rejected" } } });
+    await expect(createStatusTransitionWriter(client).updateStatus(applicationId, "applied", "rejected"))
+      .resolves.toEqual({ status: "rejected" });
+    expect(calls).toContainEqual(["update", [{ status: "rejected" }]]);
+    expect(calls).toContainEqual(["eq", ["id", applicationId]]);
+    expect(calls).toContainEqual(["eq", ["status", "applied"]]);
+    expect(calls).toContainEqual(["select", ["status"]]);
+  });
+
+  it("returns null for inaccessible or stale rows", async () => {
+    const { client } = fakeClient({ select: { data: null } });
+    await expect(createStatusTransitionWriter(client).updateStatus(applicationId, "applied", "rejected"))
+      .resolves.toBeNull();
+  });
+
+  it("maps provider failures to the safe repository error", async () => {
+    const { client } = fakeClient({ select: { error: { code: "42501" } } });
+    await expect(createStatusTransitionWriter(client).updateStatus(applicationId, "applied", "rejected"))
+      .rejects.toMatchObject({ name: "ApplicationRepositoryError", code: "42501" });
+  });
+
+  it("projects history fields and orders by transition order", async () => {
+    const row = {
+      id: "history-1",
+      status: "applied",
+      changed_at: "2026-12-08T10:00:00.000Z",
+      transition_order: 4,
+    };
+    const { client, calls } = fakeClient({ select: { data: [row] } });
+    await expect(createStatusHistoryReader(client).list(applicationId)).resolves.toEqual([{
+      id: row.id,
+      status: row.status,
+      changedAt: row.changed_at,
+      transitionOrder: row.transition_order,
+    }]);
+    expect(calls).toContainEqual(["from", ["status_history"]]);
+    expect(calls).toContainEqual(["eq", ["application_id", applicationId]]);
+    expect(calls).toContainEqual(["order", ["transition_order", { ascending: true }]]);
+    expect(calls).toContainEqual(["select", ["id, status, changed_at, transition_order"]]);
+  });
+
+  it("returns an empty history list when no rows are visible", async () => {
+    const { client } = fakeClient({ select: { data: null } });
+    await expect(createStatusHistoryReader(client).list(applicationId)).resolves.toEqual([]);
   });
 });
 

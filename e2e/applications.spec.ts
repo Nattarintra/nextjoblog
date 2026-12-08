@@ -14,6 +14,7 @@ import {
   buildApplicationInput,
   fieldInput,
   fillApplicationForm,
+  moveApplicationThroughBoard,
   openNewApplicationForm,
 } from "./helpers/applications";
 import { DESKTOP_VIEWPORT, logInInNewContext, signUpNewUser } from "./helpers/auth-session";
@@ -26,6 +27,7 @@ import {
 } from "./helpers/supabase-admin";
 
 const APPLIED_STATUS_LABEL = "Applied";
+const BOARD_PATH = `${APPLICATIONS_PATH}?view=board`;
 const LOGGED_OUT_LOGIN_URL = /\/login\?loggedOut=1$/;
 const INJECTION_TITLE = `'; DROP TABLE applications; -- <script>alert(1)</script>`;
 
@@ -149,6 +151,89 @@ test("another user never sees the application", async ({ browser }) => {
     await other?.context.close();
     if (ownerUser) await deleteE2EUser(ownerUser.id);
     if (otherUser) await deleteE2EUser(otherUser.id);
+  }
+});
+
+test("moves applications through the board and preserves ordered history", async ({ browser }) => {
+  let ownerUser: Awaited<ReturnType<typeof createConfirmedE2EUser>> | undefined;
+  let otherUser: Awaited<ReturnType<typeof createConfirmedE2EUser>> | undefined;
+  let owner: Awaited<ReturnType<typeof logInInNewContext>> | undefined;
+  let other: Awaited<ReturnType<typeof logInInNewContext>> | undefined;
+
+  try {
+    ownerUser = await createConfirmedE2EUser("apps-board-owner");
+    owner = await logInInNewContext(browser, ownerUser.email, DESKTOP_VIEWPORT);
+    const input = buildApplicationInput("board");
+    await openNewApplicationForm(owner.page);
+    await fillApplicationForm(owner.page, input);
+    await saveApplication(owner.page);
+    const applicationId = owner.page.url().split("/").pop()!;
+
+    await owner.page.goto(BOARD_PATH);
+    await expect(owner.page.getByRole("region", { name: "Applications board" })).toBeVisible();
+    await expectNoAxeViolations(owner.page);
+
+    await moveApplicationThroughBoard(owner.page, input.title, "rejected");
+    await moveApplicationThroughBoard(owner.page, input.title, "interview_scheduled");
+    await expectNoAxeViolations(owner.page);
+
+    const { data: history, error: historyError } = await supabaseAdmin
+      .from("status_history")
+      .select("status, transition_order")
+      .eq("application_id", applicationId)
+      .order("transition_order", { ascending: true });
+    expect(historyError).toBeNull();
+    expect(history?.map(({ status }) => status)).toEqual(["applied", "rejected", "interview_scheduled"]);
+    expect(history?.map(({ transition_order }) => transition_order)).toEqual(
+      [...(history ?? [])].sort((left, right) => left.transition_order - right.transition_order).map(({ transition_order }) => transition_order),
+    );
+
+    otherUser = await createConfirmedE2EUser("apps-board-other");
+    other = await logInInNewContext(browser, otherUser.email, DESKTOP_VIEWPORT);
+    await other.page.goto(BOARD_PATH);
+    await expect(other.page.getByText(input.title, { exact: true })).toHaveCount(0);
+    await expectNoAxeViolations(other.page);
+  } finally {
+    await owner?.context.close();
+    await other?.context.close();
+    if (ownerUser) await deleteE2EUser(ownerUser.id);
+    if (otherUser) await deleteE2EUser(otherUser.id);
+  }
+});
+
+test("recovers a failed board move on a narrow viewport", async ({ browser }) => {
+  const { context, page } = await signUpNewUser(browser, "apps-board-retry", { width: 375, height: 800 });
+  const input = buildApplicationInput("board-retry");
+
+  try {
+    await openNewApplicationForm(page);
+    await fillApplicationForm(page, input);
+    await saveApplication(page);
+    await page.goto(BOARD_PATH);
+
+    const board = page.getByRole("region", { name: "Applications board" });
+    await expect(board).toBeVisible();
+    await expect(board).toHaveCSS("overflow-x", "auto");
+
+    const isServerAction = (request: { method(): string; headers(): Record<string, string> }) =>
+      request.method() === "POST" && "next-action" in request.headers();
+    await page.route("**/*", (route) => (isServerAction(route.request()) ? route.abort("connectionfailed") : route.continue()));
+    const card = page.locator("article").filter({ has: page.getByText(input.title, { exact: true }) });
+    await card.getByRole("button", { name: /move application/i }).click();
+    await page.getByRole("menuitem", { name: "Rejected", exact: true }).click();
+    await expect(card.getByText("Couldn't update the application status. Try again.")).toBeVisible();
+    await expect(card).toBeVisible();
+
+    await page.unroute("**/*");
+    await card.getByRole("button", { name: "Retry", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Rejected", exact: true })
+      .locator("xpath=../..")
+      .getByRole("article")
+      .filter({ has: page.getByText(input.title, { exact: true }) }))
+      .toBeVisible();
+    await expectNoAxeViolations(page);
+  } finally {
+    await context.close();
   }
 });
 

@@ -161,11 +161,18 @@ create table public.status_history (
   application_id uuid not null references public.applications(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   status application_status not null,
-  changed_at timestamptz not null default now()
+  changed_at timestamptz not null default now(),
+  transition_order bigint not null default nextval('status_history_transition_order_seq')
 );
 
-create index status_history_application_idx on public.status_history(application_id, changed_at);
+create index status_history_application_transition_order_idx
+  on public.status_history(application_id, transition_order);
 ```
+
+The database appends one history row after each real application status change. Same-status
+updates do not append a row. `transition_order` is monotonic for new rows; legacy rows are
+backfilled deterministically for stable storage order, but their historical predecessor is not
+considered recoverable.
 
 The number of days between statuses is **not stored as a column** (it can go stale if calculated at the wrong moment) — it is calculated at query time with a window function:
 
@@ -175,6 +182,10 @@ select
   changed_at - lag(changed_at) over (partition by application_id order by changed_at) as days_since_previous
 from public.status_history;
 ```
+
+Status history is owner-readable and client write-protected. The database inserts the initial
+row and appends one row after each real status change; same-status updates do not append rows.
+The `record_status_transition` trigger is the only normal write path for later transitions.
 
 ### `reminders`
 Feature 3 — follow-up / interview / technical test dates, with the linked Google Calendar event
@@ -275,8 +286,8 @@ create policy "applications_owner" on public.applications
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 alter table public.status_history enable row level security;
-create policy "status_history_owner" on public.status_history
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "status_history_owner_select" on public.status_history
+  for select using (auth.uid() = user_id);
 
 alter table public.reminders enable row level security;
 create policy "reminders_owner" on public.reminders

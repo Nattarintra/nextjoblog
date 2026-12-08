@@ -2,6 +2,8 @@ import { expect, type Page } from "@playwright/test";
 
 import { FIELD_LABELS } from "@/lib/applications/messages";
 import { NEW_APPLICATION_PATH } from "@/lib/applications/paths";
+import { STATUS_DISPLAY } from "@/lib/applications/status";
+import type { ApplicationStatus } from "@/lib/applications/types";
 import type { ApplicationFormValues, FieldName, RequiredFieldName } from "@/lib/applications/types";
 
 export type ApplicationInput = Record<Exclude<RequiredFieldName, "applied_date">, string>;
@@ -31,4 +33,19 @@ export async function fillApplicationForm(page: Page, input: ApplicationInput) {
   for (const [field, value] of Object.entries(input)) {
     await fieldInput(page, field as RequiredFieldName).fill(value);
   }
+}
+
+export async function moveApplicationThroughBoard(
+  page: Page,
+  title: string,
+  targetStatus: ApplicationStatus,
+) {
+  const card = page.locator("article").filter({ has: page.getByText(title, { exact: true }) });
+  await card.getByRole("button", { name: /move application/i }).click();
+  await page.getByRole("menuitem", { name: STATUS_DISPLAY[targetStatus].label, exact: true }).click();
+  await expect(page.getByRole("heading", { name: STATUS_DISPLAY[targetStatus].label, exact: true })
+    .locator("xpath=../..")
+    .getByRole("article")
+    .filter({ has: page.getByText(title, { exact: true }) }))
+    .toBeVisible();
 }

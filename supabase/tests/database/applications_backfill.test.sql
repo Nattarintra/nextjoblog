@@ -1,6 +1,6 @@
 begin;
 
-select plan(3);
+select plan(4);
 
 insert into auth.users (id, instance_id, aud, role, email)
 values ('cccccccc-cccc-cccc-cccc-cccccccccccc', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'legacy@example.com');
@@ -34,6 +34,11 @@ select is(
       and changed_at = '2026-10-01 08:00:00+00'),
   1,
   'backfill writes one history row with the current status at created_at'
+);
+select ok(
+  (select transition_order is not null from public.status_history
+    where application_id = '33333333-3333-3333-3333-333333333333'),
+  'backfilled history receives a stable transition order'
 );
 
 -- Running it again must not duplicate rows.
