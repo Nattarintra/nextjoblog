@@ -5,6 +5,10 @@ vi.mock("@/app/actions/applications", () => ({
   moveApplicationStatusAction: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
+
 import { ApplicationBoard } from "@/app/(protected)/applications/_components/ApplicationBoard";
 import { ApplicationStatusMenu } from "@/app/(protected)/applications/_components/ApplicationStatusMenu";
 import { ApplicationViewSwitch } from "@/app/(protected)/applications/_components/ApplicationViewSwitch";

@@ -11,6 +11,7 @@ export function ApplicationViewSwitch({ currentView }: { currentView: Applicatio
         <Link
           key={view}
           href={`${APPLICATIONS_PATH}?view=${view}`}
+          prefetch={false}
           aria-current={currentView === view ? "page" : undefined}
           className={`rounded-[7px] px-3 py-2 capitalize focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azure ${
             currentView === view ? "bg-paper text-ink shadow-sm" : "text-text-2 hover:text-ink"

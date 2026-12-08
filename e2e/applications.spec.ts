@@ -215,13 +215,13 @@ test("recovers a failed board move on a narrow viewport", async ({ browser }) =>
     await expect(board).toBeVisible();
     await expect(board).toHaveCSS("overflow-x", "auto");
 
-    const isServerAction = (request: { method(): string; headers(): Record<string, string> }) =>
-      request.method() === "POST" && "next-action" in request.headers();
-    await page.route("**/*", (route) => (isServerAction(route.request()) ? route.abort("connectionfailed") : route.continue()));
+    await page.route("**/*", (route) =>
+      route.request().method() === "POST" ? route.abort("connectionfailed") : route.continue(),
+    );
     const card = page.locator("article").filter({ has: page.getByText(input.title, { exact: true }) });
     await card.getByRole("button", { name: /move application/i }).click();
     await page.getByRole("menuitem", { name: "Rejected", exact: true }).click();
-    await expect(card.getByText("Couldn't update the application status. Try again.")).toBeVisible();
+    await expect(card.getByRole("alert")).toContainText("Couldn't update the application status. Try again.");
     await expect(card).toBeVisible();
 
     await page.unroute("**/*");

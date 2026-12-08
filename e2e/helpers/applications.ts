@@ -43,8 +43,10 @@ export async function moveApplicationThroughBoard(
   const card = page.locator("article").filter({ has: page.getByText(title, { exact: true }) });
   await card.getByRole("button", { name: /move application/i }).click();
   await page.getByRole("menuitem", { name: STATUS_DISPLAY[targetStatus].label, exact: true }).click();
-  await expect(page.getByRole("heading", { name: STATUS_DISPLAY[targetStatus].label, exact: true })
-    .locator("xpath=../..")
+  const targetColumn = page.locator("section").filter({
+    has: page.getByRole("heading", { name: STATUS_DISPLAY[targetStatus].label, exact: true }),
+  });
+  await expect(targetColumn
     .getByRole("article")
     .filter({ has: page.getByText(title, { exact: true }) }))
     .toBeVisible();

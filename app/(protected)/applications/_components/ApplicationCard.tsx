@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 import { Card } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -15,7 +16,12 @@ const submitStatusTransition = withStatusTransitionFailureRecovery(moveApplicati
 
 export function ApplicationCard({ application }: { application: ApplicationSummary }) {
   const [state, formAction, pending] = useActionState(submitStatusTransition, undefined);
+  const router = useRouter();
   const { id, title, company, location, status } = application;
+
+  useEffect(() => {
+    if (state?.status === "success") router.refresh();
+  }, [router, state?.status]);
 
   return (
     <form
