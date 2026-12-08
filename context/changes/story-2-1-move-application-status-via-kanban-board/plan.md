@@ -285,22 +285,22 @@ Add a forward-only migration copied byte-for-byte to `supabase-test`. Preserve a
 
 #### Automated
 
-- [ ] 1.1 Mirrored migrations are byte-equivalent and apply cleanly.
-- [ ] 1.2 SQL tests pass for transitions, no-op behavior, RLS, forged writes, and initial history.
-- [ ] 1.3 Repository tests pass for status writer and history reader behavior.
-- [ ] 1.4 Typecheck and lint pass.
+- [x] 1.1 Mirrored migrations are byte-equivalent and apply cleanly.
+- [x] 1.2 SQL tests pass for transitions, no-op behavior, RLS, forged writes, and initial history.
+- [x] 1.3 Repository tests pass for status writer and history reader behavior.
+- [x] 1.4 Typecheck and lint pass.
 
 #### Manual
 
-- [ ] 1.5 Migration review confirms existing status, rejection, and history data is preserved.
+- [x] 1.5 Migration review confirms existing status, rejection, and history data is preserved.
 
 ### Phase 2: Status Mutation Service and Server Action
 
 #### Automated
 
-- [ ] 2.1 Service tests pass for validation, no-op, stale status, errors, logging, and revalidation.
-- [ ] 2.2 Action tests pass for authentication, malformed input, and posted-field isolation.
-- [ ] 2.3 Typecheck and lint pass.
+- [x] 2.1 Service tests pass for validation, no-op, stale status, errors, logging, and revalidation.
+- [x] 2.2 Action tests pass for authentication, malformed input, and posted-field isolation.
+- [x] 2.3 Typecheck and lint pass.
 
 #### Manual
 
@@ -310,13 +310,13 @@ Add a forward-only migration copied byte-for-byte to `supabase-test`. Preserve a
 
 #### Automated
 
-- [ ] 3.1 Kanban grouping tests pass for all 11 statuses and empty columns.
-- [ ] 3.2 Board component tests pass for switching, menu interaction, pending/error/retry, and drag enhancement.
-- [ ] 3.3 Existing application regression tests, typecheck, and lint pass.
+- [x] 3.1 Kanban grouping tests pass for all 11 statuses and empty columns.
+- [x] 3.2 Board component tests pass for switching, menu interaction, pending/error/retry, and drag enhancement.
+- [x] 3.3 Existing application regression tests, typecheck, and lint pass.
 
 #### Manual
 
-- [ ] 3.4 Board works on desktop/mobile with keyboard access and local horizontal scrolling.
+- [x] 3.4 Board works on desktop/mobile with keyboard access and local horizontal scrolling.
 
 ### Phase 4: Full Regression and Downstream Contract Verification
 

@@ -74,6 +74,15 @@ export const CONVERSATION_NOTE_MESSAGES = {
   changesSaved: "Note added",
 } as const;
 
+export const STATUS_TRANSITION_MESSAGES = {
+  invalidApplication: "Choose a valid application",
+  invalidStatus: "Choose a valid status",
+  stale: "This application changed before it could be moved. Refresh and try again.",
+  saveFailed: "Couldn't update the application status. Try again.",
+  changesSaved: "Application status updated",
+  retry: "Retry",
+} as const;
+
 /** Copy for the Add and List screens (design section 02). */
 export const APPLICATION_PAGE_MESSAGES = {
   listTitle: "Applications",

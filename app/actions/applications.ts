@@ -13,6 +13,7 @@ import {
   createApplicationWriter,
   createConversationNoteWriter,
   createProfileTimeZoneReader,
+  createStatusTransitionWriter,
 } from "@/lib/applications/repository";
 import { createSaveConversationNoteAction } from "@/lib/applications/save-conversation-note-action";
 import { createSaveRecruiterContactAction } from "@/lib/applications/save-recruiter-contact-action";
@@ -24,6 +25,8 @@ import type {
 import { requireSession } from "@/lib/auth/require-session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getUserTimeZone } from "@/lib/applications/time-zone";
+import { createMoveApplicationStatusAction } from "@/lib/applications/move-application-status-action";
+import type { StatusTransitionFormState } from "@/lib/applications/types";
 
 export async function logApplicationAction(
   _previousState: ApplicationFormState,
@@ -77,6 +80,18 @@ export async function saveConversationNoteAction(
     createWriter: async () => createConversationNoteWriter(await createServerSupabaseClient()),
     getTimeZone: async (userId) => getUserTimeZone(createProfileTimeZoneReader(await createServerSupabaseClient(), userId)),
     now: () => new Date(),
+    log: logApplicationEvent,
+    revalidate: revalidatePath,
+  })(previousState, formData);
+}
+
+export async function moveApplicationStatusAction(
+  previousState: StatusTransitionFormState,
+  formData: FormData,
+): Promise<StatusTransitionFormState> {
+  return createMoveApplicationStatusAction({
+    requireSession,
+    createWriter: async () => createStatusTransitionWriter(await createServerSupabaseClient()),
     log: logApplicationEvent,
     revalidate: revalidatePath,
   })(previousState, formData);

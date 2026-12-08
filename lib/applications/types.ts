@@ -13,6 +13,29 @@ export const APPLICATION_STATUSES = [
 
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
+export type StatusHistoryEntry = {
+  id: string;
+  status: ApplicationStatus;
+  changedAt: string;
+  transitionOrder: number;
+};
+
+export type StatusTransitionInput = {
+  applicationId: string;
+  expectedStatus: string;
+  targetStatus: string;
+};
+
+export type StatusTransitionFieldErrors = Partial<
+  Record<"application_id" | "expected_status" | "status", string>
+>;
+
+export type StatusTransitionFormState =
+  | undefined
+  | { status: "invalid"; errors: StatusTransitionFieldErrors; values: StatusTransitionInput }
+  | { status: "error"; values: StatusTransitionInput }
+  | { status: "success" };
+
 /** Column names of the five required fields, in form order. */
 export const FIELD_NAMES = ["title", "company", "applied_date", "location", "posting_url"] as const;
 

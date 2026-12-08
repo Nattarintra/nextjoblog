@@ -1,7 +1,7 @@
 import { isValidIsoDate } from "@/lib/applications/dates";
 import { isChoiceValue } from "@/lib/applications/job-details";
 import { MAX_RECRUITER_CONTACT_LENGTH, MAX_RECRUITER_NAME_LENGTH, MAX_TAG_COUNT, MAX_TAG_LENGTH, MAX_TEXT_LENGTH, MAX_URL_LENGTH } from "@/lib/applications/limits";
-import { APPLICATION_MESSAGES, FIELD_LABELS, RECRUITER_MESSAGES } from "@/lib/applications/messages";
+import { APPLICATION_MESSAGES, FIELD_LABELS, RECRUITER_MESSAGES, STATUS_TRANSITION_MESSAGES } from "@/lib/applications/messages";
 import { hasControlCharacters, normalizeText } from "@/lib/applications/text";
 import { normalizeTag, normalizeTags } from "@/lib/applications/tech-tags";
 import {
@@ -14,8 +14,11 @@ import {
   type RecruiterContact,
   type RecruiterContactFieldErrors,
   type RecruiterContactInput,
+  type ApplicationStatus,
 } from "@/lib/applications/types";
+import { APPLICATION_STATUSES } from "@/lib/applications/types";
 import { isSafeHttpUrl } from "@/lib/applications/url";
+import { isUuid } from "@/lib/applications/uuid";
 
 export interface FieldRule {
   maxLength?: number;
@@ -154,4 +157,20 @@ export function validateRecruiterContact(values: RecruiterContactInput): Recruit
   }
 
   return { contact, errors };
+}
+
+export function isApplicationStatus(value: string): value is ApplicationStatus {
+  return (APPLICATION_STATUSES as readonly string[]).includes(value);
+}
+
+export function validateStatusTransition(values: {
+  applicationId: string;
+  expectedStatus: string;
+  targetStatus: string;
+}): { errors: Partial<Record<"application_id" | "expected_status" | "status", string>> } {
+  const errors: Partial<Record<"application_id" | "expected_status" | "status", string>> = {};
+  if (!isUuid(values.applicationId)) errors.application_id = STATUS_TRANSITION_MESSAGES.invalidApplication;
+  if (!isApplicationStatus(values.expectedStatus)) errors.expected_status = STATUS_TRANSITION_MESSAGES.invalidStatus;
+  if (!isApplicationStatus(values.targetStatus)) errors.status = STATUS_TRANSITION_MESSAGES.invalidStatus;
+  return { errors };
 }
