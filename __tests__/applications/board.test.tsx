@@ -69,8 +69,7 @@ describe("ApplicationViewSwitch", () => {
 
 describe("ApplicationStatusMenu", () => {
   it("exposes every target status and disables the current status", async () => {
-    render(<ApplicationStatusMenu applicationId="a1" currentStatus="applied" state={undefined} pending={false} />);
-    fireEvent.click(screen.getByRole("button", { name: /move application/i }));
+    render(<ApplicationStatusMenu applicationId="a1" currentStatus="applied" state={undefined} pending={false} open onOpenChange={vi.fn()} />);
     const menu = await waitFor(() => screen.getByRole("menu"));
     expect(within(menu).getAllByRole("menuitem")).toHaveLength(APPLICATION_STATUSES.length);
     expect((within(menu).getByRole("menuitem", { name: /applied \(current\)/i }) as HTMLButtonElement).disabled).toBe(true);

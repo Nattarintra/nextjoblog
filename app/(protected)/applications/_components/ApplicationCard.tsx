@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Card } from "@/components/ui/Card";
@@ -24,6 +24,7 @@ export function ApplicationCard({
   const [state, formAction, pending] = useActionState(submitStatusTransition, undefined);
   const router = useRouter();
   const submittedStatus = useRef<ApplicationStatus | undefined>(undefined);
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const { id, title, company, location, status } = application;
 
   useEffect(() => {
@@ -37,6 +38,7 @@ export function ApplicationCard({
       action={formAction}
       data-status-form={id}
       onSubmit={(event) => {
+        setStatusMenuOpen(false);
         const submitter = event.nativeEvent.submitter;
         if (submitter instanceof HTMLButtonElement && submitter.name === "status") {
           submittedStatus.current = submitter.value as ApplicationStatus;
@@ -64,7 +66,14 @@ export function ApplicationCard({
         </a>
         <div className="mt-3 flex items-center justify-between gap-2">
           <StatusBadge status={status} />
-          <ApplicationStatusMenu applicationId={id} currentStatus={status} state={state} pending={pending} />
+          <ApplicationStatusMenu
+            applicationId={id}
+            currentStatus={status}
+            state={state}
+            pending={pending}
+            open={statusMenuOpen}
+            onOpenChange={setStatusMenuOpen}
+          />
         </div>
       </Card>
     </form>

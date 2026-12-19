@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { STATUS_DISPLAY } from "@/lib/applications/status";
@@ -13,10 +11,11 @@ type ApplicationStatusMenuProps = {
   currentStatus: ApplicationStatus;
   state: StatusTransitionFormState;
   pending: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
-export function ApplicationStatusMenu({ applicationId, currentStatus, state, pending }: ApplicationStatusMenuProps) {
-  const [open, setOpen] = useState(false);
+export function ApplicationStatusMenu({ applicationId, currentStatus, state, pending, open, onOpenChange }: ApplicationStatusMenuProps) {
   const attemptedStatus = state?.status === "error" ? state.values.targetStatus : "";
 
   return (
@@ -28,7 +27,7 @@ export function ApplicationStatusMenu({ applicationId, currentStatus, state, pen
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={"Move application: " + STATUS_DISPLAY[currentStatus].label}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => onOpenChange(!open)}
         disabled={pending}
       >
         Move
@@ -45,7 +44,6 @@ export function ApplicationStatusMenu({ applicationId, currentStatus, state, pen
               disabled={status === currentStatus || pending}
               aria-current={status === currentStatus ? "true" : undefined}
               aria-label={status === currentStatus ? STATUS_DISPLAY[status].label + " (current)" : STATUS_DISPLAY[status].label}
-              onClick={() => setOpen(false)}
               className="flex min-h-11 w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-subtle focus-visible:outline-2 focus-visible:outline-azure disabled:cursor-not-allowed disabled:opacity-50"
             >
               {STATUS_DISPLAY[status].label}

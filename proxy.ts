@@ -130,7 +130,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       .map(({ name }) => name)
       : [];
 
-  // GoTrue can report an expired timeboxed session as "missing" after it has
+  // GoTrue can report an expired timeboxed session as "missing" or "invalid" after it has
   // already invalidated the refresh token. The request still carries the
   // valid session cookie at that point, so preserve the expired-session UX
   // while clearing the cookie on this response. Malformed cookies remain
@@ -141,7 +141,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   );
   const effectiveAuthState =
     authState.kind === "unauthenticated" &&
-    authState.reason === "missing" &&
+    (authState.reason === "missing" || authState.reason === "invalid") &&
     hasValidSessionCookie
       ? { ...authState, reason: "expired" as const }
       : authState;
