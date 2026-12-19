@@ -12,6 +12,7 @@ import { createAuthRedirect } from "@/lib/auth/redirect-response";
 import { REQUEST_PATH_HEADER } from "@/lib/auth/request-path";
 import { decideRouteAccess } from "@/lib/auth/route-access";
 import { classifyClaimsResult, classifyThrown } from "@/lib/auth/session-state";
+import { getSessionLifetimeMs } from "@/lib/session/config";
 
 function requestSearchWithoutRsc(search: string): string {
   const params = new URLSearchParams(search);
@@ -20,10 +21,10 @@ function requestSearchWithoutRsc(search: string): string {
   return result === "" ? "" : `?${result}`;
 }
 
-function hasValidAuthSessionCookie(
+function readAuthSessionCookie(
   cookies: readonly { name: string; value: string }[],
   storageKey: string,
-): boolean {
+): { accessToken: string; refreshToken: string } | undefined {
   const directCookie = cookies.find(({ name }) => name === storageKey);
   const chunkCookies = cookies
     .filter(({ name }) => isChunkLike(name, storageKey))
@@ -34,10 +35,10 @@ function hasValidAuthSessionCookie(
   try {
     decodedValue = decodeURIComponent(rawValue);
   } catch {
-    return false;
+    return undefined;
   }
 
-  if (!decodedValue.startsWith("base64-")) return false;
+  if (!decodedValue.startsWith("base64-")) return undefined;
 
   try {
     const base64 = decodedValue
@@ -49,7 +50,34 @@ function hasValidAuthSessionCookie(
       access_token?: unknown;
       refresh_token?: unknown;
     };
-    return typeof session.access_token === "string" && typeof session.refresh_token === "string";
+    if (typeof session.access_token !== "string" || typeof session.refresh_token !== "string") {
+      return undefined;
+    }
+    return { accessToken: session.access_token, refreshToken: session.refresh_token };
+  } catch {
+    return undefined;
+  }
+}
+
+function hasExpiredSessionCookie(
+  cookies: readonly { name: string; value: string }[],
+  storageKey: string,
+): boolean {
+  const session = readAuthSessionCookie(cookies, storageKey);
+  if (!session) return false;
+
+  try {
+    const payload = session.accessToken.split(".")[1];
+    if (!payload) return false;
+    const encoded = payload.replaceAll("-", "+").replaceAll("_", "/");
+    const claims = JSON.parse(atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, "="))) as {
+      amr?: Array<{ timestamp?: unknown } | string>;
+    };
+    const firstAmr = claims.amr?.[0];
+    if (!firstAmr || typeof firstAmr === "string" || typeof firstAmr.timestamp !== "number") {
+      return false;
+    }
+    return Date.now() >= firstAmr.timestamp * 1000 + getSessionLifetimeMs();
   } catch {
     return false;
   }
@@ -135,16 +163,22 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // valid session cookie at that point, so preserve the expired-session UX
   // while clearing the cookie on this response. Malformed cookies remain
   // ordinary logged-out redirects.
-  const hasValidSessionCookie = hasValidAuthSessionCookie(
+  const hasValidSessionCookie = readAuthSessionCookie(
+    request.cookies.getAll(),
+    authCookieStorageKey,
+  ) !== undefined;
+  const sessionCookieExpired = hasExpiredSessionCookie(
     request.cookies.getAll(),
     authCookieStorageKey,
   );
   const effectiveAuthState =
-    authState.kind === "unauthenticated" &&
-    (authState.reason === "missing" || authState.reason === "invalid") &&
-    hasValidSessionCookie
-      ? { ...authState, reason: "expired" as const }
-      : authState;
+    sessionCookieExpired
+      ? { kind: "unauthenticated" as const, reason: "expired" as const }
+      : authState.kind === "unauthenticated" &&
+          (authState.reason === "missing" || authState.reason === "invalid") &&
+          hasValidSessionCookie
+        ? { ...authState, reason: "expired" as const }
+        : authState;
   const effectiveExpiredAuthCookieNames =
     effectiveAuthState.kind === "unauthenticated" && effectiveAuthState.reason === "expired"
       ? request.cookies

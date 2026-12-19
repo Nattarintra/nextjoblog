@@ -35,6 +35,7 @@ test.describe.configure({ mode: "default" });
 
 async function saveApplication(page: Page) {
   await page.getByRole("button", { name: APPLICATION_MESSAGES.save, exact: true }).click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/);
 }
 
 async function choosePill(page: Page, label: string) {
